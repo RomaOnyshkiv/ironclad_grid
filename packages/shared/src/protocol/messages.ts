@@ -123,6 +123,8 @@ export interface SnapshotMessage {
     enemiesRemaining: number;
     baseDestroyed: boolean;
     paused: boolean;
+    /** True during the stage-clear tally, before the next stage loads. */
+    stageCleared: boolean;
   };
   /** Simulation events since the previous snapshot (drive sounds and effects). */
   events: SimEvent[];

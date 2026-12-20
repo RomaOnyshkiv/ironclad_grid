@@ -1,4 +1,10 @@
-import { ENEMIES_PER_STAGE, type SnapshotMessage, type Slot } from '@ironclad/shared';
+import {
+  ENEMIES_PER_STAGE,
+  ENEMY_STATS,
+  ENEMY_TYPES,
+  type SnapshotMessage,
+  type Slot,
+} from '@ironclad/shared';
 
 export interface HudModel {
   stage: string;
@@ -24,4 +30,25 @@ export function hudModel(hud: SnapshotMessage['hud'], you: string | null): HudMo
     banner:
       away.length > 0 ? `${away.map((p) => p.slot).join(', ')} away · waiting to rejoin` : null,
   };
+}
+
+const ROLE_NAMES = {
+  scout: 'Scout',
+  trooper: 'Trooper',
+  gunner: 'Gunner',
+  juggernaut: 'Juggernaut',
+};
+
+/** Stage-clear tally: enemies destroyed by type, and the stage's points, per player. */
+export function tallyModel(hud: SnapshotMessage['hud']): { title: string; text: string } {
+  const col = (v: string | number) => String(v).padStart(7);
+  const lines = [' '.repeat(10) + hud.players.map((p) => col(p.slot)).join('')];
+  for (const type of ENEMY_TYPES) {
+    lines.push(ROLE_NAMES[type].padEnd(10) + hud.players.map((p) => col(p.kills[type])).join(''));
+  }
+  const points = hud.players.map((p) =>
+    ENEMY_TYPES.reduce((sum, type) => sum + p.kills[type] * ENEMY_STATS[type].score, 0),
+  );
+  lines.push('Points'.padEnd(10) + points.map(col).join(''));
+  return { title: `STAGE ${hud.stage} CLEAR`, text: lines.join('\n') };
 }

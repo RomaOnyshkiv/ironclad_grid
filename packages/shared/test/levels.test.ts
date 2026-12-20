@@ -104,3 +104,76 @@ describe('bundled levels', () => {
     }
   });
 });
+
+describe('stage design', () => {
+  it('ships three stages with distinct names', () => {
+    expect(LEVELS.map((l) => l.name)).toEqual(['Crossroads', 'Waterworks', 'Iron Maze']);
+  });
+
+  it('gets harder: later stages bring more gunners and juggernauts', () => {
+    const heavy = LEVELS.map(
+      (l) => l.waves.filter((w) => w === 'gunner' || w === 'juggernaut').length,
+    );
+    expect(heavy[1]!).toBeGreaterThan(heavy[0]!);
+    expect(heavy[2]!).toBeGreaterThan(heavy[1]!);
+  });
+
+  /**
+   * Breadth-first search over cell-aligned tank positions (2×2 cells). Brick counts as
+   * passable because it can be shot away; steel and water cannot.
+   */
+  function reachable(level: (typeof LEVELS)[number], from: [number, number]): Set<string> {
+    const solid = (x: number, y: number) => {
+      const t = tileAt(level.tiles, x, y);
+      return t === Tile.STEEL || t === Tile.WATER;
+    };
+    const fits = (x: number, y: number) =>
+      x >= 0 &&
+      y >= 0 &&
+      x <= GRID_CELLS - 2 &&
+      y <= GRID_CELLS - 2 &&
+      !solid(x, y) &&
+      !solid(x + 1, y) &&
+      !solid(x, y + 1) &&
+      !solid(x + 1, y + 1);
+    const seen = new Set([from.join(',')]);
+    const queue = [from];
+    while (queue.length > 0) {
+      const [x, y] = queue.shift()!;
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ] as [number, number][]) {
+        const key = `${nx},${ny}`;
+        if (!seen.has(key) && fits(nx, ny)) {
+          seen.add(key);
+          queue.push([nx, ny]);
+        }
+      }
+    }
+    return seen;
+  }
+
+  it.each(LEVELS.map((l) => [l.name, l] as const))(
+    '%s: every enemy spawn can reach the base, and players can leave their spawns',
+    (_name, level) => {
+      // Directly above the base ring: a tank here can shoot straight down into the base.
+      const nearBase = '12,21';
+      for (const spawn of [
+        [0, 0],
+        [12, 0],
+        [24, 0],
+      ] as [number, number][]) {
+        expect(reachable(level, spawn).has(nearBase), `enemy spawn ${spawn}`).toBe(true);
+      }
+      for (const spawn of [
+        [8, 24],
+        [16, 24],
+      ] as [number, number][]) {
+        expect(reachable(level, spawn).size, `player spawn ${spawn}`).toBeGreaterThan(50);
+      }
+    },
+  );
+});

@@ -16,6 +16,7 @@ import { ARENA_PX, CANVAS_HEIGHT, CANVAS_WIDTH, PANEL_PX, toScreen } from '../re
 import { ARMOR_TINTS, PLAYER_COLORS } from '../render/palette.ts';
 import { centerCrop, photoUrl } from '../render/photoSkin.ts';
 import { generateTextures, tankKey } from '../render/textures.ts';
+import { tallyModel } from '../render/hudModel.ts';
 import { Hud } from './Hud.ts';
 
 /** How far behind the newest snapshot we render, to interpolate smoothly. */
@@ -89,6 +90,9 @@ export class GameScene extends Phaser.Scene {
   private stageCard!: Phaser.GameObjects.Container;
   private stageCardText!: Phaser.GameObjects.Text;
   private shownStage: number | null = null;
+  private tallyCard!: Phaser.GameObjects.Container;
+  private tallyTitle!: Phaser.GameObjects.Text;
+  private tallyText!: Phaser.GameObjects.Text;
   private stageCardUntil = 0;
 
   constructor(deps: GameSceneDeps) {
@@ -149,6 +153,21 @@ export class GameScene extends Phaser.Scene {
       ])
       .setDepth(DEPTH.fx + 1)
       .setVisible(false);
+    this.tallyTitle = this.add
+      .text(0, -92, '', { fontFamily: 'monospace', fontSize: '28px', color: '#e0a526' })
+      .setOrigin(0.5);
+    this.tallyText = this.add
+      .text(0, 10, '', { fontFamily: 'monospace', fontSize: '18px', color: '#d9d5c3' })
+      .setOrigin(0.5)
+      .setLineSpacing(6);
+    this.tallyCard = this.add
+      .container(ARENA_PX / 2, CANVAS_HEIGHT / 2, [
+        this.add.rectangle(0, 0, ARENA_PX - 80, 260, 0x1a1e17, 0.95).setStrokeStyle(2, 0x3a4232),
+        this.tallyTitle,
+        this.tallyText,
+      ])
+      .setDepth(DEPTH.fx + 2)
+      .setVisible(false);
     this.cameras.main.setSize(CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
@@ -163,6 +182,7 @@ export class GameScene extends Phaser.Scene {
       this.clearDynamic();
       this.shownStage = null;
       this.stageCard.setVisible(false);
+      this.tallyCard.setVisible(false);
       return;
     }
     if (frame.hud.stage !== this.shownStage) {
@@ -170,7 +190,13 @@ export class GameScene extends Phaser.Scene {
       this.stageCardUntil = time + STAGE_CARD_MS;
       this.stageCardText.setText(`STAGE ${frame.hud.stage}\n${frame.hud.levelName.toUpperCase()}`);
     }
-    this.stageCard.setVisible(time < this.stageCardUntil);
+    this.stageCard.setVisible(time < this.stageCardUntil && !frame.hud.stageCleared);
+    this.tallyCard.setVisible(frame.hud.stageCleared);
+    if (frame.hud.stageCleared) {
+      const tally = tallyModel(frame.hud);
+      this.tallyTitle.setText(tally.title);
+      this.tallyText.setText(tally.text);
+    }
     this.syncTiles(frame.tiles, time);
     this.base.setTexture(frame.hud.baseDestroyed ? 'base-destroyed' : 'base');
     this.syncTanks(frame.tanks, time);

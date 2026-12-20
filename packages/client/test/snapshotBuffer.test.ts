@@ -31,6 +31,7 @@ function snap(tick: number, tanks: SnapshotTank[], events: SnapshotMessage['even
       enemiesRemaining: 0,
       baseDestroyed: false,
       paused: false,
+      stageCleared: false,
     },
     events,
   } satisfies SnapshotMessage;

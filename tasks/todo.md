@@ -97,7 +97,7 @@
 
 ## Phase 4: Content & polish
 
-- [ ] **T15: Levels 2–3 + progression + victory** (S)
+- [x] **T15: Levels 2–3 + progression + victory** (S)
   - Acceptance: two more **original** stage layouts with harder wave mixes; `levelComplete` → stage-clear tally → next stage (keeping lives and score); after stage 3, a Victory screen → play again; a test confirms all level files validate.
   - Verify: `npx vitest run packages/shared/test/levels` + a manual playthrough
   - Files: `shared/src/levels/{level2.json,level3.json,index.ts}`, `server/src/session.ts`, `client/src/scenes/GameOver.ts`

@@ -5,7 +5,7 @@ export * from './protocol/guards.ts';
 export * from './protocol/tiles.ts';
 export * from './levels/index.ts';
 export * from './sim/types.ts';
-export { createWorld, cloneWorld } from './sim/world.ts';
+export { createWorld, cloneWorld, nextStage } from './sim/world.ts';
 export { step } from './sim/step.ts';
 export { setPlayerPresent } from './sim/lives.ts';
 export { enemiesRemaining } from './sim/enemies.ts';

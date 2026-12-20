@@ -233,7 +233,12 @@ describe('session: game over and play again', () => {
   });
 
   it('treats clearing the final stage as a victory', () => {
-    const { session, transport } = playing2P();
+    const { session, transport, clock } = playing2P();
+    for (let stage = 1; stage < 3; stage++) {
+      session.world!.status = 'levelComplete';
+      session.tick();
+      clock.advance(4000);
+    }
     session.world!.status = 'levelComplete';
     session.tick();
     expect(session.phase).toBe('GAME_OVER');

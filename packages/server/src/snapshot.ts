@@ -53,6 +53,7 @@ export function buildSnapshot(world: WorldState, extras: SnapshotExtras): Snapsh
       enemiesRemaining: enemiesRemaining(world),
       baseDestroyed: world.baseDestroyed,
       paused: extras.paused,
+      stageCleared: world.status === 'levelComplete',
     },
     events: extras.events,
   };

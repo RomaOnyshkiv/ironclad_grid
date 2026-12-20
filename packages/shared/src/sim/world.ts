@@ -75,3 +75,28 @@ export function cloneWorld(state: WorldState): WorldState {
 export function emptyKills(): Record<EnemyType, number> {
   return { scout: 0, trooper: 0, gunner: 0, juggernaut: 0 };
 }
+
+/**
+ * The world for the next stage: new layout and wave; players keep lives, score and
+ * presence. Present players with lives start at their spawn with a fresh shield. Pure.
+ */
+export function nextStage(prev: WorldState, level: Level): WorldState {
+  const state = cloneWorld(prev);
+  state.levelName = level.name;
+  state.tiles = [...level.tiles];
+  state.enemies = [];
+  state.bullets = [];
+  state.waveQueue = [...level.waves];
+  state.pendingSpawns = [];
+  state.nextSpawnIndex = FIRST_SPAWN_INDEX;
+  state.spawnCooldown = 0;
+  state.baseDestroyed = false;
+  state.status = 'playing';
+  for (const player of state.players) {
+    player.kills = emptyKills();
+    player.respawnTicks = 0;
+    const canPlay = player.present && (player.lives === null || player.lives > 0);
+    player.tank = canPlay ? spawnPlayerTank(state, player.slot) : null;
+  }
+  return state;
+}

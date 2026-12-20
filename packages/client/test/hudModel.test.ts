@@ -14,6 +14,7 @@ const hud = (over: Partial<SnapshotMessage['hud']> = {}): SnapshotMessage['hud']
   enemiesRemaining: 17,
   baseDestroyed: false,
   paused: false,
+  stageCleared: false,
   ...over,
 });
 
@@ -39,5 +40,25 @@ describe('hudModel', () => {
 
   it('caps reserve icons at 20', () => {
     expect(hudModel(hud({ enemyReserve: 99 }), null).reserve).toBe(20);
+  });
+});
+
+describe('tallyModel', () => {
+  it('builds a kills-by-type table with stage points per player', async () => {
+    const { tallyModel } = await import('../src/render/hudModel.ts');
+    const h = hud({ stage: 1, stageCleared: true });
+    h.players[0] = { ...h.players[0]!, kills: { scout: 2, trooper: 5, gunner: 1, juggernaut: 0 } };
+    h.players[1] = { ...h.players[1]!, kills: { scout: 0, trooper: 3, gunner: 0, juggernaut: 1 } };
+    const t = tallyModel(h);
+    expect(t.title).toBe('STAGE 1 CLEAR');
+    // Labels padded to 10 columns, values right-aligned in 7.
+    expect(t.text.split('\n')).toEqual([
+      ' '.repeat(10) + '     P1     P2',
+      'Scout     ' + '      2      0',
+      'Trooper   ' + '      5      3',
+      'Gunner    ' + '      1      0',
+      'Juggernaut' + '      0      1',
+      'Points    ' + '   1200    700',
+    ]);
   });
 });

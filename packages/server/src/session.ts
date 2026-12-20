@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   createWorld,
+  nextStage,
   setPlayerPresent,
   LEVELS,
   step,
@@ -8,6 +9,7 @@ import {
   type ConfigureMessage,
   type GameSettings,
   type JoinMessage,
+  type Level,
   type LobbyPlayer,
   type PlayerInputs,
   type RejectReason,
@@ -26,7 +28,13 @@ export interface SessionOptions {
   photos?: PhotoLookup;
   /** How long a fully-disconnected game waits for a rejoin before resetting. */
   rejoinTimeoutMs?: number;
+  /** Stages in play order (defaults to the bundled levels). */
+  levels?: readonly Level[];
+  /** How long the stage-clear tally shows before the next stage loads. */
+  stageClearMs?: number;
 }
+
+export const DEFAULT_STAGE_CLEAR_MS = 4000;
 
 export const DEFAULT_REJOIN_TIMEOUT_MS = 180_000;
 
@@ -52,6 +60,10 @@ export class Session {
   private readonly photos: PhotoLookup;
   private readonly rejoinTimeoutMs: number;
   private rejoinTimer: unknown = null;
+  private readonly levels: readonly Level[];
+  private readonly stageClearMs: number;
+  private stageIndex = 0;
+  private stageTimer: unknown = null;
 
   private currentPhase: SessionPhase = 'EMPTY';
   private seats: Seat[] = [];
@@ -68,6 +80,9 @@ export class Session {
     this.clock = opts.clock;
     this.photos = opts.photos ?? noPhotos;
     this.rejoinTimeoutMs = opts.rejoinTimeoutMs ?? DEFAULT_REJOIN_TIMEOUT_MS;
+    this.levels = opts.levels ?? LEVELS;
+    this.stageClearMs = opts.stageClearMs ?? DEFAULT_STAGE_CLEAR_MS;
+    if (this.levels.length === 0) throw new Error('Session needs at least one level');
   }
 
   /** True while a game is running but every player is disconnected. */
@@ -142,14 +157,32 @@ export class Session {
       this.currentWorld = result.state;
       this.pendingEvents.push(...result.events);
     }
-    if (this.currentWorld.status !== 'playing') this.finishGame();
+    const status = this.currentWorld.status;
+    if (status === 'levelComplete' && this.stageIndex + 1 < this.levels.length) {
+      this.scheduleNextStage();
+    } else if (status !== 'playing') {
+      this.finishGame();
+    }
+  }
+
+  /** Holds the cleared stage (the tally shows) for stageClearMs, then loads the next one. */
+  private scheduleNextStage(): void {
+    if (this.stageTimer !== null) return;
+    this.stageTimer = this.clock.setTimeout(() => {
+      this.stageTimer = null;
+      const level = this.levels[this.stageIndex + 1];
+      if (!this.currentWorld || !level || this.currentPhase !== 'PLAYING') return;
+      this.stageIndex++;
+      this.currentWorld = nextStage(this.currentWorld, level);
+      this.inputs = {};
+    }, this.stageClearMs);
   }
 
   /** Sends the current world to every connected player (called at the snapshot rate). */
   broadcastSnapshot(): void {
     if (this.currentPhase !== 'PLAYING' || !this.currentWorld) return;
     const snapshot = buildSnapshot(this.currentWorld, {
-      stage: 1,
+      stage: this.stageIndex + 1,
       paused: this.paused,
       events: this.pendingEvents,
     });
@@ -236,8 +269,10 @@ export class Session {
 
   private startGame(): void {
     if (!this.settings) throw new Error('startGame without settings');
-    const level = LEVELS[0];
-    if (!level) throw new Error('no levels bundled');
+    this.stageIndex = 0;
+    this.clearStageTimer();
+    const level = this.levels[0];
+    if (!level) throw new Error('no levels');
     this.currentWorld = createWorld(level, this.settings, this.clock.now() >>> 0);
     this.inputs = {};
     this.pendingEvents = [];
@@ -270,6 +305,7 @@ export class Session {
       this.clock.clearTimeout(this.rejoinTimer);
       this.rejoinTimer = null;
     }
+    this.clearStageTimer();
     for (const seat of this.seats) {
       if (reason && seat.client && seat.slot !== 'P1') {
         this.transport.send(seat.client, { type: 'sessionReset', reason });
@@ -280,6 +316,13 @@ export class Session {
     this.currentWorld = null;
     this.inputs = {};
     this.currentPhase = 'EMPTY';
+  }
+
+  private clearStageTimer(): void {
+    if (this.stageTimer !== null) {
+      this.clock.clearTimeout(this.stageTimer);
+      this.stageTimer = null;
+    }
   }
 
   private release(seat: Seat): void {
