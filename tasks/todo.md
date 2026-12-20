@@ -24,7 +24,7 @@
   - Verify: `npx vitest run packages/shared/test/protocol`
   - Files: `shared/src/protocol/{messages.ts,guards.ts}`, `shared/test/protocol.test.ts`
 
-- [ ] **T4: Level format, loader/validator, level 1** (M)
+- [x] **T4: Level format, loader/validator, level 1** (M)
   - Acceptance: JSON schema (26×26 cell rows using a char legend, 2 player spawns, 3 top enemy spawns, base at bottom-center with a brick ring, a wave list of 20 enemy types); the validator rejects a bad size, unknown chars, missing base/spawns, or a wave length ≠ 20; one **original** stage 1 layout.
   - Verify: `npx vitest run packages/shared/test/levels`
   - Files: `shared/src/levels/{types.ts,loader.ts,level1.json}`, `shared/test/levels.test.ts`

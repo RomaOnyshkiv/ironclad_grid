@@ -43,6 +43,11 @@ export default tseslint.config(
     },
   },
   {
+    // Tests may assert presence with `!`; a wrong assumption fails the test loudly anyway.
+    files: ['**/test/**/*.ts', 'e2e/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
     // Config files conventionally use default exports.
     files: ['*.config.{js,ts}', '**/*.config.{js,ts}'],
     rules: { 'no-restricted-exports': 'off' },
