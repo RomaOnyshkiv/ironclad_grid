@@ -8,6 +8,7 @@ export const debugState: IroncladDebugState = {
   tiles: null,
   hud: null,
   playerTanks: [],
+  photoTanks: [],
 };
 
 export function exposeDebugState(): void {

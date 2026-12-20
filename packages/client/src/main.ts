@@ -19,6 +19,7 @@ if (!overlay) throw new Error('#overlay missing');
 
 let state: ClientState = initialState();
 const buffer = new SnapshotBuffer();
+let photoVersion = 0;
 const now = () => performance.now();
 
 const net = new NetClient(onNetEvent);
@@ -51,6 +52,7 @@ function onNetEvent(event: NetEvent): void {
     event.type === 'socketClosed'
   ) {
     buffer.clear();
+    photoVersion++; // a new game fetches photos again (they may have been replaced)
   }
   state = reduce(state, event);
   render();
@@ -82,6 +84,14 @@ new Phaser.Game({
       buffer,
       now,
       you: () => state.lobby?.you ?? null,
+      skins: () =>
+        Object.fromEntries(
+          (state.lobby?.players ?? []).map((p) => [p.slot, { name: p.name, skin: p.skin }]),
+        ),
+      photoVersion: () => photoVersion,
+      onPhotoTanks: (slots) => {
+        debugState.photoTanks = slots;
+      },
       onFrame: (frame) => {
         if ((frame?.tick ?? null) === debugState.tick) return; // only copy on new ticks
         debugState.tick = frame?.tick ?? null;

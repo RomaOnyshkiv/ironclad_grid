@@ -169,6 +169,12 @@ export function generateTextures(scene: Phaser.Scene): void {
     });
   }
 
+  // Barrel stub for photo-skinned tanks (the photo itself never rotates).
+  bake(scene, 'barrel', 5, (g) => {
+    px(g, 2, 0, 1, 5, 0xd9d5c3);
+    px(g, 1, 0, 3, 1, 0x3a4232);
+  });
+
   // Reserve icon for the side panel (6×6 art pixels).
   bake(scene, 'reserve', 6, (g) => {
     px(g, 0, 1, 1, 5, 0x1a1e17);

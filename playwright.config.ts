@@ -6,6 +6,7 @@ const executablePath = process.env.CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -32,7 +33,12 @@ export default defineConfig({
     command: 'node packages/server/dist/main.js',
     url: `http://localhost:${PORT}/health`,
     // Short rejoin timeout so the single shared session resets quickly between tests.
-    env: { PORT: String(PORT), REJOIN_TIMEOUT: '3', LOG_LEVEL: 'warn' },
+    env: {
+      PORT: String(PORT),
+      REJOIN_TIMEOUT: '3',
+      LOG_LEVEL: 'warn',
+      USER_PHOTO_DIR: 'e2e/fixtures/user_photo',
+    },
     reuseExistingServer: false,
     timeout: 30_000,
   },

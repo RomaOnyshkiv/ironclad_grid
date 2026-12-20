@@ -16,6 +16,8 @@ interface IroncladDebugState {
     enemyReserve: number;
     players: { slot: string; lives: number | null; present: boolean }[];
   } | null;
+  /** Player slots currently drawn with their photo skin. */
+  photoTanks: string[];
   playerTanks: { slot: string; x: number; y: number; dir: string }[];
 }
 

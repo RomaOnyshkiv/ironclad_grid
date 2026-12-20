@@ -7,11 +7,14 @@ import {
   Tile,
   type Direction,
   type SimEvent,
+  type Skin,
+  type Slot,
   type SnapshotTank,
 } from '@ironclad/shared';
 import type { RenderFrame, SnapshotBuffer } from '../net/snapshotBuffer.ts';
 import { ARENA_PX, CANVAS_HEIGHT, CANVAS_WIDTH, PANEL_PX, toScreen } from '../render/layout.ts';
-import { ARMOR_TINTS } from '../render/palette.ts';
+import { ARMOR_TINTS, PLAYER_COLORS } from '../render/palette.ts';
+import { centerCrop, photoUrl } from '../render/photoSkin.ts';
 import { generateTextures, tankKey } from '../render/textures.ts';
 import { Hud } from './Hud.ts';
 
@@ -42,7 +45,20 @@ export interface GameSceneDeps {
   onEvents?: (events: SimEvent[]) => void;
   /** Which slot this client controls, for the HUD marker. */
   you?: () => string | null;
+  /** Each player's resolved skin and name (from the lobby state). */
+  skins?: () => Partial<Record<Slot, { name: string; skin: Skin }>>;
+  /** Bumped per game so replaced photos are fetched again. */
+  photoVersion?: () => number;
+  /** Slots currently drawn with their photo (for E2E checks). */
+  onPhotoTanks?: (slots: Slot[]) => void;
 }
+
+const DIR_VECTOR: Record<Direction, { x: number; y: number }> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
 
 const STAGE_CARD_MS = 2200;
 
@@ -66,6 +82,9 @@ export class GameScene extends Phaser.Scene {
   private bullets = new Map<number, Phaser.GameObjects.Image>();
   private sparkles: Phaser.GameObjects.Image[] = [];
   private effects: Effect[] = [];
+  private barrels = new Map<number, Phaser.GameObjects.Image>();
+  private photoLoading = new Set<string>();
+  private photoFailed = new Set<string>();
   private hud!: Hud;
   private stageCard!: Phaser.GameObjects.Container;
   private stageCardText!: Phaser.GameObjects.Text;
@@ -110,6 +129,10 @@ export class GameScene extends Phaser.Scene {
         color: '#3a4232',
       })
       .setOrigin(0.5);
+    this.load.on('loaderror', (file: Phaser.Loader.File) => {
+      this.photoLoading.delete(file.key);
+      this.photoFailed.add(file.key);
+    });
     this.hud = new Hud(this, DEPTH.panel + 1);
     this.stageCardText = this.add
       .text(0, 0, '', {
@@ -188,6 +211,7 @@ export class GameScene extends Phaser.Scene {
 
   private syncTanks(tanks: readonly SnapshotTank[], time: number): void {
     const seen = new Set<number>();
+    const photoTanks: Slot[] = [];
     for (const t of tanks) {
       seen.add(t.id);
       const owner = t.slot ?? t.enemyType ?? 'trooper';
@@ -203,6 +227,25 @@ export class GameScene extends Phaser.Scene {
         .setAngle(ROTATION[t.dir])
         .setTint(t.enemyType === 'juggernaut' ? (ARMOR_TINTS[t.hp] ?? 0xffffff) : 0xffffff);
 
+      const photo = t.slot ? this.photoTexture(t.slot) : null;
+      let barrel = this.barrels.get(t.id);
+      if (photo && t.slot) {
+        // The photo stays upright; a barrel stub on the facing side shows direction.
+        photoTanks.push(t.slot);
+        sprite.setTexture(photo).setAngle(0);
+        if (!barrel) {
+          barrel = this.add.image(0, 0, 'barrel').setDepth(DEPTH.tank + 0.5);
+          this.barrels.set(t.id, barrel);
+        }
+        const v = DIR_VECTOR[t.dir];
+        barrel
+          .setPosition(sprite.x + v.x * (TANK_PX / 2 - 6), sprite.y + v.y * (TANK_PX / 2 - 6))
+          .setAngle(ROTATION[t.dir]);
+      } else if (barrel) {
+        barrel.destroy();
+        this.barrels.delete(t.id);
+      }
+
       let shield = this.shields.get(t.id);
       if (t.shielded) {
         if (!shield) {
@@ -215,13 +258,62 @@ export class GameScene extends Phaser.Scene {
         this.shields.delete(t.id);
       }
     }
+    this.deps.onPhotoTanks?.(photoTanks);
     for (const [id, sprite] of this.tanks) {
       if (seen.has(id)) continue;
       sprite.destroy();
       this.tanks.delete(id);
+      this.barrels.get(id)?.destroy();
+      this.barrels.delete(id);
       this.shields.get(id)?.destroy();
       this.shields.delete(id);
     }
+  }
+
+  /**
+   * Key of the ready-made photo texture for a slot, or null (then the classic tank is
+   * drawn). Starts loading the photo the first time it is needed.
+   */
+  private photoTexture(slot: Slot): string | null {
+    const info = this.deps.skins?.()[slot];
+    if (!info || info.skin !== 'photo') return null;
+    const version = this.deps.photoVersion?.() ?? 0;
+    const source = `photo-src-${slot}-${info.name}-${version}`;
+    const key = `photo-${slot}-${info.name}-${version}`;
+    if (this.textures.exists(key)) return key;
+    if (this.photoFailed.has(source) || this.photoLoading.has(source)) return null;
+    if (this.textures.exists(source)) {
+      this.buildPhotoTexture(source, key, slot);
+      return key;
+    }
+    this.photoLoading.add(source);
+    this.load.image(source, photoUrl(info.name));
+    this.load.once(`filecomplete-image-${source}`, () => this.photoLoading.delete(source));
+    this.load.start();
+    return null;
+  }
+
+  /** Center-crops the photo into a circle with the player's colored ring. */
+  private buildPhotoTexture(source: string, key: string, slot: Slot): void {
+    const image = this.textures.get(source).getSourceImage() as HTMLImageElement;
+    const canvas = this.textures.createCanvas(key, TANK_PX, TANK_PX);
+    const ctx = canvas?.getContext();
+    if (!canvas || !ctx) return;
+    const { sx, sy, size } = centerCrop(image.width, image.height);
+    const c = TANK_PX / 2;
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c, c, c - 3, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(image, sx, sy, size, size, 3, 3, TANK_PX - 6, TANK_PX - 6);
+    ctx.restore();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = `#${PLAYER_COLORS[slot].body.toString(16).padStart(6, '0')}`;
+    ctx.beginPath();
+    ctx.arc(c, c, c - 2, 0, Math.PI * 2);
+    ctx.stroke();
+    canvas.refresh();
   }
 
   private syncBullets(frame: RenderFrame): void {
@@ -299,7 +391,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private clearDynamic(): void {
-    for (const map of [this.tanks, this.shields, this.bullets]) {
+    for (const map of [this.tanks, this.shields, this.bullets, this.barrels]) {
       for (const sprite of map.values()) sprite.destroy();
       map.clear();
     }

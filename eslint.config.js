@@ -48,8 +48,8 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
-    // Config files conventionally use default exports.
-    files: ['*.config.{js,ts}', '**/*.config.{js,ts}'],
+    // Config files (and Playwright's global setup) require default exports.
+    files: ['*.config.{js,ts}', '**/*.config.{js,ts}', 'e2e/global-setup.ts'],
     rules: { 'no-restricted-exports': 'off' },
   },
   prettier,

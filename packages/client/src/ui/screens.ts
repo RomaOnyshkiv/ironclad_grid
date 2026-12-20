@@ -6,6 +6,7 @@ import {
   type Mode,
   type Skin,
 } from '@ironclad/shared';
+import { photoExists, PhotoProbe } from '../render/photoSkin.ts';
 import type { Screen } from '../state/clientState.ts';
 
 export interface ScreenActions {
@@ -24,11 +25,17 @@ const NAME_KEY = 'ironclad.name';
 export class Screens {
   private readonly root: HTMLElement;
   private readonly actions: ScreenActions;
+  private readonly checkPhoto: (name: string) => Promise<boolean>;
   private current = '';
 
-  constructor(root: HTMLElement, actions: ScreenActions) {
+  constructor(
+    root: HTMLElement,
+    actions: ScreenActions,
+    checkPhoto: (name: string) => Promise<boolean> = photoExists,
+  ) {
     this.root = root;
     this.actions = actions;
+    this.checkPhoto = checkPhoto;
   }
 
   render(screen: Screen): void {
@@ -114,9 +121,25 @@ export class Screens {
       ['classic', 'Classic', true],
       ['photo', 'Photo', false],
     ]);
-    // T14b enables "Photo" once a matching user photo is found.
+    // "Photo" is only offered when the server has user_photo/<name>.png.
     const photoOption = skin.querySelector<HTMLInputElement>('input[value="photo"]');
+    const classicOption = skin.querySelector<HTMLInputElement>('input[value="classic"]');
+    const photoHint = para('', 'hint');
+    photoHint.id = 'photo-hint';
+    const setPhoto = (available: boolean, forName: string) => {
+      if (!photoOption || !classicOption || forName !== name.input.value) return;
+      photoOption.disabled = !available;
+      if (!available && photoOption.checked) classicOption.checked = true;
+      photoHint.textContent = available
+        ? 'A photo was found for this name.'
+        : forName
+          ? 'No photo for this name, so the classic tank will be used.'
+          : '';
+    };
     if (photoOption) photoOption.disabled = true;
+    const probe = new PhotoProbe(this.checkPhoto, (n, ok) => setPhoto(ok, n));
+    name.input.addEventListener('input', () => probe.update(name.input.value));
+    if (name.input.value) probe.update(name.input.value);
 
     const message = para(error ?? '', 'message error');
     message.setAttribute('role', 'alert');
@@ -128,6 +151,7 @@ export class Screens {
       secret.input,
       para('Your secret lets you rejoin this game if you get disconnected.', 'hint'),
       skin,
+      photoHint,
       submit('Join'),
       message,
     );

@@ -88,7 +88,7 @@
   - Verify: `npx vitest run packages/server/test/{userPhotos,integration}` + `git check-ignore user_photo/test.png`
   - Files: `server/src/{userPhotos.ts,http.ts,session.ts}`, `server/test/userPhotos.test.ts`, `user_photo/{.gitkeep,README.md}`, `.gitignore`
 
-- [ ] **T14b: Photo skin, client side** (M)
+- [x] **T14b: Photo skin, client side** (M)
   - Acceptance: the Join screen has a Classic/Photo toggle, with Photo enabled after a debounced `HEAD /user-photo/:name` returns 200; the photo is loaded as a texture, center-cropped, circle-masked, kept upright, with a barrel on the facing side and a P1/P2 ring; enemies are unaffected; the fallback notice is shown; skin view logic is unit-tested; E2E (d) uses a generated fixture image at `e2e/fixtures/user_photo/`.
   - Verify: `npx vitest run packages/client` + `npm run test:e2e -- e2e/photo-skin.spec.ts`
   - Files: `client/src/scenes/Join.ts`, `client/src/render/photoSkin.ts`, `client/test/photoSkin.test.ts`, `e2e/photo-skin.spec.ts`, `e2e/fixtures/user_photo/`
