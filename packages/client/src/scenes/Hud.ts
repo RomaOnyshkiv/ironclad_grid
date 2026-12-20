@@ -15,6 +15,7 @@ export class Hud {
   private readonly stage: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly bannerBg: Phaser.GameObjects.Rectangle;
+  private readonly sound: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, depth: number) {
     this.scene = scene;
@@ -33,6 +34,7 @@ export class Hud {
       );
     }
     this.stage = scene.add.text(left, CANVAS_HEIGHT - 60, '', TEXT).setDepth(depth);
+    this.sound = scene.add.text(left, CANVAS_HEIGHT - 30, '', SMALL).setDepth(depth);
     this.bannerBg = scene.add
       .rectangle(ARENA_PX / 2, 18, ARENA_PX - 40, 26, 0x000000, 0.7)
       .setDepth(depth)
@@ -43,7 +45,13 @@ export class Hud {
       .setDepth(depth + 1);
   }
 
-  update(hud: SnapshotMessage['hud'] | null, you: string | null, time: number): void {
+  update(
+    hud: SnapshotMessage['hud'] | null,
+    you: string | null,
+    time: number,
+    muted = false,
+  ): void {
+    this.sound.setText(muted ? 'M: sound off' : 'M: sound on');
     if (!hud) {
       this.setVisible(false);
       return;
@@ -70,7 +78,14 @@ export class Hud {
   }
 
   private setVisible(visible: boolean): void {
-    for (const o of [...this.icons, ...this.playerTexts, this.stage, this.banner, this.bannerBg]) {
+    for (const o of [
+      ...this.icons,
+      ...this.playerTexts,
+      this.stage,
+      this.banner,
+      this.bannerBg,
+      this.sound,
+    ]) {
       o.setVisible(visible);
     }
   }

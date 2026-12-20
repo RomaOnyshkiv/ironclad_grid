@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import type { SnapshotMessage } from '@ironclad/shared';
+import { presenceSounds, soundsFor } from './audio/events.ts';
+import { Sfx } from './audio/sfx.ts';
 import { debugState, exposeDebugState } from './debug.ts';
 import { attachKeyboard } from './input/keyboard.ts';
 import { NetClient, type NetEvent } from './net/client.ts';
@@ -20,6 +23,16 @@ if (!overlay) throw new Error('#overlay missing');
 let state: ClientState = initialState();
 const buffer = new SnapshotBuffer();
 let photoVersion = 0;
+let lastHudPlayers: SnapshotMessage['hud']['players'] | null = null;
+
+const sfx = new Sfx(() => new AudioContext(), localStorage);
+// Browsers allow audio only after a user gesture.
+window.addEventListener('pointerdown', () => sfx.unlock());
+window.addEventListener('keydown', (event) => {
+  sfx.unlock();
+  const typing = event.target instanceof HTMLInputElement;
+  if (event.code === 'KeyM' && !typing && !event.repeat) sfx.toggleMute();
+});
 const now = () => performance.now();
 
 const net = new NetClient(onNetEvent);
@@ -27,6 +40,7 @@ const screens = new Screens(overlay, {
   join: (name, secret, skin) => net.send({ type: 'join', name, secret, skin }),
   configure: (mode, lives) => net.send({ type: 'configure', mode, lives }),
   playAgain: () => net.send({ type: 'playAgain' }),
+  sound: (kind) => sfx.play(kind === 'move' ? 'menuMove' : 'menuConfirm'),
   reconnect: () => {
     state = initialState();
     buffer.clear();
@@ -52,6 +66,7 @@ function onNetEvent(event: NetEvent): void {
     event.type === 'socketClosed'
   ) {
     buffer.clear();
+    lastHudPlayers = null;
     photoVersion++; // a new game fetches photos again (they may have been replaced)
   }
   state = reduce(state, event);
@@ -89,11 +104,19 @@ new Phaser.Game({
           (state.lobby?.players ?? []).map((p) => [p.slot, { name: p.name, skin: p.skin }]),
         ),
       photoVersion: () => photoVersion,
+      muted: () => sfx.muted,
+      onEvents: (events) => {
+        for (const sound of soundsFor(events)) sfx.play(sound);
+      },
       onPhotoTanks: (slots) => {
         debugState.photoTanks = slots;
       },
       onFrame: (frame) => {
-        if ((frame?.tick ?? null) === debugState.tick) return; // only copy on new ticks
+        if ((frame?.tick ?? null) === debugState.tick) return; // only on new ticks
+        if (frame) {
+          for (const sound of presenceSounds(lastHudPlayers, frame.hud.players)) sfx.play(sound);
+          lastHudPlayers = frame.hud.players;
+        }
         debugState.tick = frame?.tick ?? null;
         debugState.tiles = frame ? [...frame.tiles] : null;
         debugState.hud = frame

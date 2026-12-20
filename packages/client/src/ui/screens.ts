@@ -14,6 +14,8 @@ export interface ScreenActions {
   configure(mode: Mode, lives: Lives): void;
   playAgain(): void;
   reconnect(): void;
+  /** Optional UI feedback sounds. */
+  sound?(kind: 'move' | 'confirm'): void;
 }
 
 const NAME_KEY = 'ironclad.name';
@@ -49,7 +51,15 @@ export class Screens {
       return;
     }
     this.root.hidden = false;
-    this.root.replaceChildren(this.build(screen));
+    const content = this.build(screen);
+    content.addEventListener('change', () => this.actions.sound?.('move'));
+    content.addEventListener('submit', () => this.actions.sound?.('confirm'));
+    content.addEventListener('click', (e) => {
+      if (e.target instanceof HTMLButtonElement && e.target.type === 'button') {
+        this.actions.sound?.('confirm');
+      }
+    });
+    this.root.replaceChildren(content);
     this.root.querySelector<HTMLElement>('[autofocus]')?.focus();
   }
 

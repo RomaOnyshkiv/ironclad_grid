@@ -50,6 +50,8 @@ export interface GameSceneDeps {
   skins?: () => Partial<Record<Slot, { name: string; skin: Skin }>>;
   /** Bumped per game so replaced photos are fetched again. */
   photoVersion?: () => number;
+  /** Whether sound is muted (shown in the side panel). */
+  muted?: () => boolean;
   /** Slots currently drawn with their photo (for E2E checks). */
   onPhotoTanks?: (slots: Slot[]) => void;
 }
@@ -177,7 +179,12 @@ export class GameScene extends Phaser.Scene {
     this.deps.onFrame?.(frame);
     this.title.setVisible(frame === null);
     this.base.setVisible(frame !== null);
-    this.hud.update(frame?.hud ?? null, this.deps.you?.() ?? null, time);
+    this.hud.update(
+      frame?.hud ?? null,
+      this.deps.you?.() ?? null,
+      time,
+      this.deps.muted?.() ?? false,
+    );
     if (!frame) {
       this.clearDynamic();
       this.shownStage = null;

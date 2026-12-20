@@ -102,7 +102,7 @@
   - Verify: `npx vitest run packages/shared/test/levels` + a manual playthrough
   - Files: `shared/src/levels/{level2.json,level3.json,index.ts}`, `server/src/session.ts`, `client/src/scenes/GameOver.ts`
 
-- [ ] **T16a: SFX engine + one-shot effects** (M)
+- [x] **T16a: SFX engine + one-shot effects** (M)
   - Acceptance: a small Web Audio synth (oscillators + noise + envelopes) renders buffers at boot; one-shots for fire, steel clank, brick hit, enemy destroyed, armor hit, player destroyed, base destroyed, enemy spawn, player spawn, rejoin chime, partner-disconnected alert, menu move/confirm; triggered from snapshot events and UI; mute toggle (M key); the event→sound mapping is unit-tested.
   - Verify: `npx vitest run packages/client/test/sfx` + a manual listen
   - Files: `client/src/audio/{synth.ts,sfx.ts,events.ts}`, `client/test/sfx.test.ts`
