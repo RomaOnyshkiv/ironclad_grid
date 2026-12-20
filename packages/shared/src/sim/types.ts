@@ -15,6 +15,10 @@ export interface Tank {
   moving: boolean;
   /** Ticks of invulnerability left (players after spawning). */
   shieldTicks: number;
+  /** Hits left before destruction (juggernauts have 4; everyone else 1). */
+  hp: number;
+  /** Enemy AI: ticks until the next voluntary turn. Unused for players. */
+  aiTurnTicks: number;
 }
 
 export interface Bullet {
@@ -41,6 +45,15 @@ export interface PlayerState {
   respawnTicks: number;
   /** False while the player is disconnected: no tank, no respawn, but not "out". */
   present: boolean;
+  /** Enemies destroyed this stage, by type (for the stage tally). */
+  kills: Record<EnemyType, number>;
+}
+
+export interface PendingSpawn {
+  type: EnemyType;
+  /** Index into ENEMY_SPAWN_CELLS. */
+  spawnIndex: number;
+  ticksLeft: number;
 }
 
 export type WorldStatus = 'playing' | 'levelComplete' | 'gameOver';
@@ -55,6 +68,11 @@ export interface WorldState {
   players: PlayerState[];
   enemies: Tank[];
   bullets: Bullet[];
+  /** Enemies not yet spawned, in order. */
+  waveQueue: EnemyType[];
+  pendingSpawns: PendingSpawn[];
+  nextSpawnIndex: number;
+  spawnCooldown: number;
   baseDestroyed: boolean;
   status: WorldStatus;
 }
@@ -72,6 +90,11 @@ export type SimEvent =
   | { type: 'bulletBlocked'; x: number; y: number }
   | { type: 'playerDestroyed'; slot: Slot; x: number; y: number }
   | { type: 'playerSpawned'; slot: Slot }
+  | { type: 'enemySpawning'; x: number; y: number }
+  | { type: 'enemySpawned'; enemyType: EnemyType }
+  | { type: 'armorHit'; x: number; y: number }
+  | { type: 'enemyDestroyed'; enemyType: EnemyType; slot: Slot | null; x: number; y: number }
+  | { type: 'levelComplete' }
   | { type: 'baseDestroyed' }
   | { type: 'gameOver' };
 

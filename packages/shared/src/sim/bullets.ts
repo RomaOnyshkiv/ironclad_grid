@@ -9,6 +9,7 @@ import {
   tankRect,
   type Rect,
 } from './geometry.ts';
+import { hitEnemyTank } from './enemies.ts';
 import { hitPlayerTank } from './lives.ts';
 import { allTanks } from './movement.ts';
 import { BULLET_BLOCKING_TILES, BULLET_SIZE, BULLET_SUBSTEPS } from './rules.ts';
@@ -139,6 +140,8 @@ function hitTank(state: WorldState, bullet: Bullet, events: SimEvent[]): boolean
     if (bullet.side === 'enemy' && tank.side === 'enemy') continue; // enemy fire passes through allies
     removeBullet(state, bullet);
     if (bullet.side === 'enemy' && tank.side === 'player') hitPlayerTank(state, tank, events);
+    if (bullet.side === 'player' && tank.side === 'enemy')
+      hitEnemyTank(state, tank, bullet, events);
     // Player bullets hitting a partner are absorbed without effect (no friendly fire).
     return true;
   }

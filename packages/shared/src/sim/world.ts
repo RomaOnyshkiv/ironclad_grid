@@ -1,7 +1,7 @@
 import { CELL, PLAYER_SPAWN_CELLS } from '../constants.ts';
 import type { Level } from '../levels/loader.ts';
-import { SPAWN_SHIELD_TICKS } from './rules.ts';
-import type { GameSettings, Slot } from '../types.ts';
+import { FIRST_SPAWN_INDEX, SPAWN_SHIELD_TICKS } from './rules.ts';
+import type { EnemyType, GameSettings, Slot } from '../types.ts';
 import type { PlayerState, Tank, WorldState } from './types.ts';
 
 export function createWorld(level: Level, settings: GameSettings, seed: number): WorldState {
@@ -14,6 +14,10 @@ export function createWorld(level: Level, settings: GameSettings, seed: number):
     players: [],
     enemies: [],
     bullets: [],
+    waveQueue: [...level.waves],
+    pendingSpawns: [],
+    nextSpawnIndex: FIRST_SPAWN_INDEX,
+    spawnCooldown: 0,
     baseDestroyed: false,
     status: 'playing',
   };
@@ -26,6 +30,7 @@ export function createWorld(level: Level, settings: GameSettings, seed: number):
       tank: null,
       respawnTicks: 0,
       present: true,
+      kills: emptyKills(),
     };
     player.tank = spawnPlayerTank(state, slot);
     state.players.push(player);
@@ -45,6 +50,8 @@ export function spawnPlayerTank(state: WorldState, slot: Slot): Tank {
     dir: 'up',
     moving: false,
     shieldTicks: SPAWN_SHIELD_TICKS,
+    hp: 1,
+    aiTurnTicks: 0,
   };
 }
 
@@ -53,8 +60,18 @@ export function cloneWorld(state: WorldState): WorldState {
   return {
     ...state,
     tiles: [...state.tiles],
-    players: state.players.map((p) => ({ ...p, tank: p.tank ? { ...p.tank } : null })),
+    players: state.players.map((p) => ({
+      ...p,
+      tank: p.tank ? { ...p.tank } : null,
+      kills: { ...p.kills },
+    })),
     enemies: state.enemies.map((e) => ({ ...e })),
     bullets: state.bullets.map((b) => ({ ...b })),
+    waveQueue: [...state.waveQueue],
+    pendingSpawns: state.pendingSpawns.map((p) => ({ ...p })),
   };
+}
+
+export function emptyKills(): Record<EnemyType, number> {
+  return { scout: 0, trooper: 0, gunner: 0, juggernaut: 0 };
 }

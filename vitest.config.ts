@@ -17,6 +17,10 @@ export default defineConfig({
       provider: 'v8',
       include: ['packages/*/src/**'],
       reporter: ['text', 'html', 'lcov', 'cobertura'],
+      thresholds: {
+        // SPEC.md "Testing Strategy" coverage gates.
+        'packages/shared/src/**': { lines: 90, branches: 90, functions: 90, statements: 90 },
+      },
     },
   },
 });

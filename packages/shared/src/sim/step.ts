@@ -1,4 +1,5 @@
 import { advanceBullets, tryFire } from './bullets.ts';
+import { checkLevelComplete, tickEnemyAi, tickSpawns } from './enemies.ts';
 import { checkAllPlayersOut, tickPlayers } from './lives.ts';
 import { moveTank } from './movement.ts';
 import { PLAYER_BULLET_SPEED, PLAYER_SPEED } from './rules.ts';
@@ -13,6 +14,7 @@ export function step(prev: WorldState, inputs: PlayerInputs): StepResult {
   if (state.status !== 'playing') return { state, events };
 
   tickPlayers(state, events);
+  tickSpawns(state, events);
 
   for (const player of state.players) {
     const tank = player.tank;
@@ -31,7 +33,10 @@ export function step(prev: WorldState, inputs: PlayerInputs): StepResult {
     }
   }
 
+  tickEnemyAi(state, events);
+
   advanceBullets(state, events);
   checkAllPlayersOut(state, events);
+  checkLevelComplete(state, events);
   return { state, events };
 }

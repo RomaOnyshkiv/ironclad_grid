@@ -44,7 +44,7 @@
   - Verify: `npx vitest run packages/shared/test/sim/lives`
   - Files: `shared/src/sim/{lives.ts,step.ts}`, `shared/test/sim/lives.test.ts`
 
-- [ ] **T8: Enemies: seeded PRNG, waves, AI, tank hits, level complete** (M)
+- [x] **T8: Enemies: seeded PRNG, waves, AI, tank hits, level complete** (M)
   - Acceptance: mulberry32 PRNG in state; at most 4 enemies alive, 20 per stage from the wave list, rotating across the 3 top spawns with a spawn-sparkle delay; 4 enemy roles (Scout/Trooper/Gunner/Juggernaut with the speed/bullet/hits/score from the spec; Juggernaut armor emits `armorHit`); players get a spawn shield; AI wanders, fires at random intervals, and biases toward the base; bullet↔tank hits (enemy bullets hurt players, player bullets hurt enemies, no friendly fire); `levelComplete` when the wave is cleared; same seed + inputs → identical state.
   - Verify: `npx vitest run packages/shared` + `npm run test:coverage` (shared ≥ 90%) + headless-game test
   - Files: `shared/src/sim/{rng.ts,enemies.ts,ai.ts,step.ts}`, `shared/test/sim/{enemies.test.ts,headless-game.test.ts}`
