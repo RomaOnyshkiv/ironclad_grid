@@ -1,9 +1,9 @@
 import { BASE_CELL, CELL, GRID_CELLS } from '../../src/constants.ts';
 import { Tile, type Level } from '../../src/levels/loader.ts';
 import { createWorld } from '../../src/sim/world.ts';
-import type { PlayerInputs, WorldState } from '../../src/sim/types.ts';
+import type { Bullet, PlayerInputs, WorldState } from '../../src/sim/types.ts';
 import { step } from '../../src/sim/step.ts';
-import type { EnemyType, GameSettings } from '../../src/types.ts';
+import type { Direction, EnemyType, GameSettings } from '../../src/types.ts';
 
 /** An empty arena with only the base, for focused rule tests. */
 export function blankLevel(waves: EnemyType[] = Array(20).fill('trooper')): Level {
@@ -51,3 +51,14 @@ export function p1(state: WorldState) {
   if (!tank) throw new Error('P1 has no tank');
   return tank;
 }
+
+export function addBullet(
+  state: WorldState,
+  b: { side: 'player' | 'enemy'; x: number; y: number; dir: Direction; speed: number },
+): Bullet {
+  const bullet: Bullet = { id: state.nextId++, ownerId: -1, slot: null, ...b };
+  state.bullets.push(bullet);
+  return bullet;
+}
+
+export const fire = (dir: Direction | null = null) => ({ P1: { dir, fire: true } });

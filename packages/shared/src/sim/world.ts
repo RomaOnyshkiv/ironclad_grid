@@ -12,6 +12,8 @@ export function createWorld(level: Level, settings: GameSettings, seed: number):
     tiles: [...level.tiles],
     players: [],
     enemies: [],
+    bullets: [],
+    baseDestroyed: false,
     status: 'playing',
   };
   const slots: Slot[] = settings.mode === 2 ? ['P1', 'P2'] : ['P1'];
@@ -49,5 +51,6 @@ export function cloneWorld(state: WorldState): WorldState {
     tiles: [...state.tiles],
     players: state.players.map((p) => ({ ...p, tank: p.tank ? { ...p.tank } : null })),
     enemies: state.enemies.map((e) => ({ ...e })),
+    bullets: state.bullets.map((b) => ({ ...b })),
   };
 }

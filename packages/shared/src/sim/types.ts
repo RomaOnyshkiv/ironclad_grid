@@ -15,6 +15,20 @@ export interface Tank {
   moving: boolean;
 }
 
+export interface Bullet {
+  id: number;
+  /** Tank that fired it; -1 if none (tests). */
+  ownerId: number;
+  side: 'player' | 'enemy';
+  slot: Slot | null;
+  /** Top-left corner, world units. */
+  x: number;
+  y: number;
+  dir: Direction;
+  /** World units per tick. */
+  speed: number;
+}
+
 export interface PlayerState {
   slot: Slot;
   /** Remaining lives including the current tank; null means unlimited. */
@@ -34,6 +48,8 @@ export interface WorldState {
   tiles: Tile[];
   players: PlayerState[];
   enemies: Tank[];
+  bullets: Bullet[];
+  baseDestroyed: boolean;
   status: WorldStatus;
 }
 
@@ -44,7 +60,12 @@ export interface PlayerInput {
 
 export type PlayerInputs = Partial<Record<Slot, PlayerInput>>;
 
-export type SimEvent = { type: 'placeholder' };
+export type SimEvent =
+  | { type: 'fired'; side: 'player' | 'enemy' }
+  | { type: 'brickHit'; x: number; y: number }
+  | { type: 'bulletBlocked'; x: number; y: number }
+  | { type: 'baseDestroyed' }
+  | { type: 'gameOver' };
 
 export interface StepResult {
   state: WorldState;

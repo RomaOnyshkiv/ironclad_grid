@@ -34,7 +34,7 @@
   - Verify: `npx vitest run packages/shared/test/sim/movement`
   - Files: `shared/src/sim/{world.ts,step.ts,movement.ts,constants.ts}`, `shared/test/sim/movement.test.ts`
 
-- [ ] **T6: Bullets: fire, cooldown, tile hits, bullet vs bullet, base** (M)
+- [x] **T6: Bullets: fire, cooldown, tile hits, bullet vs bullet, base** (M)
   - Acceptance: one bullet in flight per tank; brick cells destroyed on hit (`brickHit` event); steel stops bullets; water and bush let bullets through; bullets cancel each other; a base hit emits `baseDestroyed` and `gameOver`.
   - Verify: `npx vitest run packages/shared/test/sim/bullets`
   - Files: `shared/src/sim/{bullets.ts,step.ts,events.ts}`, `shared/test/sim/bullets.test.ts`

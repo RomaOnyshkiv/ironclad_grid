@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CELL, PLAYER_SPAWN_CELLS } from '../../src/constants.ts';
 import { Tile } from '../../src/levels/loader.ts';
-import { createWorld } from '../../src/sim/world.ts';
+import { cloneWorld, createWorld } from '../../src/sim/world.ts';
 import { step } from '../../src/sim/step.ts';
-import { blankLevel } from './helpers.ts';
+import { addBullet, blankLevel } from './helpers.ts';
 
 describe('createWorld', () => {
   it('creates only P1 in 1-player mode, at its spawn, facing up', () => {
@@ -52,5 +52,25 @@ describe('step', () => {
     const next = step(state, { P1: { dir: 'up', fire: false } }).state;
     expect(JSON.stringify(state)).toBe(before);
     expect(next.tick).toBe(1);
+  });
+});
+
+/** Collects every object/array reachable from `value`. */
+function objectsIn(value: unknown, out = new Set<object>()): Set<object> {
+  if (typeof value === 'object' && value !== null && !out.has(value)) {
+    out.add(value);
+    for (const child of Object.values(value)) objectsIn(child, out);
+  }
+  return out;
+}
+
+describe('cloneWorld', () => {
+  it('produces an equal state sharing no mutable objects with the original', () => {
+    const state = createWorld(blankLevel(), { mode: 2, lives: 3 }, 7);
+    addBullet(state, { side: 'enemy', x: 1, y: 2, dir: 'up', speed: 12 });
+    const copy = cloneWorld(state);
+    expect(copy).toEqual(state);
+    const originals = objectsIn(state);
+    for (const obj of objectsIn(copy)) expect(originals.has(obj)).toBe(false);
   });
 });
