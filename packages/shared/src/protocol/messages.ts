@@ -68,9 +68,20 @@ export interface GameStartMessage {
 
 export interface GameOverMessage {
   type: 'gameOver';
-  score: number;
+  scores: Partial<Record<Slot, number>>;
   victory: boolean;
 }
 
+/** The session was reset (e.g. the host left the lobby); the client returns to Join. */
+export interface SessionResetMessage {
+  type: 'sessionReset';
+  reason: 'host_left' | 'released';
+}
+
 export type ServerMessage =
-  HelloMessage | LobbyStateMessage | RejectedMessage | GameStartMessage | GameOverMessage;
+  | HelloMessage
+  | LobbyStateMessage
+  | RejectedMessage
+  | GameStartMessage
+  | GameOverMessage
+  | SessionResetMessage;

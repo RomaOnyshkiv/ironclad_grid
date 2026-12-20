@@ -12,7 +12,7 @@
 
 - [x] **T2: Walking skeleton (server serves client, ws hello, `/health`, Playwright smoke)** (L)
   - Acceptance: the server serves `client/dist` + `GET /health` → `{status:'ok', release}` + a `ws` endpoint at `/ws` that replies `hello`; the Phaser Boot scene connects and shows "Connected · {release}"; Vite dev proxies `/ws`; `npm run dev`, `build`, `start` work; Playwright config honours `PORT` and `CHROMIUM_PATH`.
-  - Verify: `npm run build && npm run test:e2e` (smoke spec), plus open `http://localhost:8080` manually
+  - Verify: `npm run build && npm run test:e2e` (smoke spec), plus open `http://localhost:8000` manually
   - Files: `packages/server/src/{main.ts,http.ts}`, `packages/client/{index.html,vite.config.ts,src/main.ts,src/scenes/Boot.ts}`, `playwright.config.ts`, `e2e/smoke.spec.ts`
 
 ### ✅ Checkpoint A: full pipeline green locally, and the human reviews the skeleton
@@ -53,7 +53,7 @@
 
 ## Phase 3: Networked play
 
-- [ ] **T9: Session state machine: lobby flow** (M)
+- [x] **T9: Session state machine: lobby flow** (M)
   - Acceptance: a pure `Session` class with injected `Clock`/`Transport`; EMPTY→LOBBY→(PLAYING | WAITING_FOR_P2→PLAYING)→GAME_OVER→LOBBY; host-only `configure`; `name_taken`/`full`/`in_progress`/`invalid` rejections; host leaving the lobby resets the session and notifies P2; either player can trigger play-again and the host keeps its role.
   - Verify: `npx vitest run packages/server/test/session-lobby`
   - Files: `server/src/session.ts`, `server/src/ports.ts`, `server/test/session-lobby.test.ts`
