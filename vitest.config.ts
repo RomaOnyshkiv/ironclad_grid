@@ -1,11 +1,18 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+
+const sharedSource = fileURLToPath(new URL('./packages/shared/src/index.ts', import.meta.url));
 
 export default defineConfig({
   resolve: {
-    conditions: ['source'],
+    // Tests always run against TypeScript sources, never stale dist output.
+    alias: { '@ironclad/shared': sharedSource },
   },
   test: {
-    projects: ['packages/*'],
+    projects: ['shared', 'server', 'client'].map((name) => ({
+      extends: true,
+      test: { name, root: `packages/${name}`, environment: 'node' },
+    })),
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**'],

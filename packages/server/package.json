@@ -1,0 +1,16 @@
+{
+  "name": "@ironclad/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --conditions=source src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/write-release.js",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@ironclad/shared": "0.0.0",
+    "ws": "^8.23.4"
+  }
+}

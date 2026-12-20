@@ -10,7 +10,7 @@
   - Verify: `npm install && npm run typecheck && npm run lint && npm test`
   - Files: `package.json`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `vitest.workspace.ts`, `packages/shared/{package.json,tsconfig.json,src/index.ts,test/smoke.test.ts}`
 
-- [ ] **T2: Walking skeleton (server serves client, ws hello, `/health`, Playwright smoke)** (L)
+- [x] **T2: Walking skeleton (server serves client, ws hello, `/health`, Playwright smoke)** (L)
   - Acceptance: the server serves `client/dist` + `GET /health` → `{status:'ok', release}` + a `ws` endpoint at `/ws` that replies `hello`; the Phaser Boot scene connects and shows "Connected · {release}"; Vite dev proxies `/ws`; `npm run dev`, `build`, `start` work; Playwright config honours `PORT` and `CHROMIUM_PATH`.
   - Verify: `npm run build && npm run test:e2e` (smoke spec), plus open `http://localhost:8080` manually
   - Files: `packages/server/src/{main.ts,http.ts}`, `packages/client/{index.html,vite.config.ts,src/main.ts,src/scenes/Boot.ts}`, `playwright.config.ts`, `e2e/smoke.spec.ts`

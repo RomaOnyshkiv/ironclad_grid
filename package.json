@@ -9,18 +9,24 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "dev": "node scripts/dev.js",
+    "build": "npm run build -w @ironclad/shared && npm run build -w @ironclad/server && npm run build -w @ironclad/client",
+    "start": "node packages/server/dist/main.js",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
@@ -28,6 +34,7 @@
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vitest": "^4.1.12"
   }
 }

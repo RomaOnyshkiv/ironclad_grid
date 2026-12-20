@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ironclad Grid</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111;
+        color: #888;
+        font-family: ui-monospace, monospace;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      footer {
+        position: fixed;
+        bottom: 4px;
+        right: 8px;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <footer id="release"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
