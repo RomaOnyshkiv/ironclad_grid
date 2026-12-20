@@ -112,7 +112,7 @@
   - Verify: `npx vitest run packages/client/test/sfx` + a manual listen
   - Files: `client/src/audio/{loops.ts,jingles.ts}`, `client/test/sfx-loops.test.ts`
 
-- [ ] **T17: Perf + memory scripts** (S)
+- [x] **T17: Perf + memory scripts** (S)
   - Acceptance: `npm run perf` runs 2 bots + max enemies for 10k ticks and reports avg/p99 tick time; `npm run soak` runs a server with 2 bot clients for N minutes and reports RSS.
   - Verify: `npm run perf` (avg under 5 ms locally)
   - Files: `server/test/perf/{tick.bench.ts,soak.ts}`, `package.json`

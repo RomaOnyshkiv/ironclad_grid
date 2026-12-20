@@ -64,6 +64,8 @@ export class Session {
   private readonly stageClearMs: number;
   private stageIndex = 0;
   private stageTimer: unknown = null;
+  /** Set by dispose(): late socket events during shutdown must not start new timers. */
+  private disposed = false;
 
   private currentPhase: SessionPhase = 'EMPTY';
   private seats: Seat[] = [];
@@ -100,6 +102,7 @@ export class Session {
   }
 
   handleMessage(client: ClientId, message: ClientMessage): void {
+    if (this.disposed) return;
     switch (message.type) {
       case 'join':
         this.join(client, message);
@@ -125,6 +128,7 @@ export class Session {
   }
 
   disconnect(client: ClientId): void {
+    if (this.disposed) return;
     const seat = this.seatOf(client);
     if (!seat) return;
 
@@ -149,9 +153,24 @@ export class Session {
     this.broadcastLobby();
   }
 
+  /**
+   * Shuts the session down: cancels pending timers (rejoin timeout, stage change) and
+   * ignores any later events, e.g. socket closes that arrive while the server stops.
+   */
+  dispose(): void {
+    this.disposed = true;
+    if (this.rejoinTimer !== null) {
+      this.clock.clearTimeout(this.rejoinTimer);
+      this.rejoinTimer = null;
+    }
+    this.clearStageTimer();
+  }
+
   /** Advances the world one tick (called by the game loop at TICK_HZ). */
   tick(): void {
-    if (this.currentPhase !== 'PLAYING' || !this.currentWorld || this.paused) return;
+    if (this.disposed || this.currentPhase !== 'PLAYING' || !this.currentWorld || this.paused) {
+      return;
+    }
     if (this.currentWorld.status === 'playing') {
       const result = step(this.currentWorld, this.inputs);
       this.currentWorld = result.state;

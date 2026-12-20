@@ -21,7 +21,9 @@
     "build": "npm run build -w @ironclad/shared && npm run build -w @ironclad/server && npm run build -w @ironclad/client",
     "start": "node packages/server/dist/main.js",
     "test:e2e": "npm run build && playwright test",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "perf": "node --conditions=source packages/server/test/perf/tick.ts",
+    "soak": "node --conditions=source packages/server/test/perf/soak.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

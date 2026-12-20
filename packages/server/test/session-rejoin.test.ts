@@ -160,3 +160,27 @@ describe('session: game ends while someone is away', () => {
     for (const secret of ['secret-a', 'secret-b', 'nope-wrong']) expect(wire).not.toContain(secret);
   });
 });
+
+describe('session: dispose', () => {
+  it('cancels the rejoin timer so a shut-down server leaves nothing pending', () => {
+    const ctx = playing();
+    ctx.session.disconnect('a');
+    ctx.session.disconnect('b');
+    expect(ctx.clock.pending).toBe(1);
+    ctx.session.dispose();
+    expect(ctx.clock.pending).toBe(0);
+  });
+
+  it('ignores socket events that arrive after shutdown', () => {
+    const ctx = playing();
+    ctx.session.dispose();
+    ctx.session.disconnect('a');
+    ctx.session.disconnect('b'); // would normally pause and start the rejoin timer
+    expect(ctx.clock.pending).toBe(0);
+    ctx.join('x', 'Late');
+    expect(ctx.transport.last('x')).toBeUndefined();
+    const tick = ctx.session.world!.tick;
+    ctx.session.tick();
+    expect(ctx.session.world!.tick).toBe(tick);
+  });
+});

@@ -61,6 +61,7 @@ export async function startApp(config: ServerConfig, deps: AppDeps = {}): Promis
     close: () =>
       new Promise((resolve, reject) => {
         loop.stop();
+        session.dispose();
         for (const client of wss.clients) client.terminate();
         wss.close();
         server.close((err) => (err ? reject(err) : resolve()));
