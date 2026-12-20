@@ -5,7 +5,7 @@
 
 ## Phase 1: Foundation
 
-- [ ] **T1: Repo + tooling + `shared` package skeleton** (M; mostly config files)
+- [x] **T1: Repo + tooling + `shared` package skeleton** (M; mostly config files)
   - Acceptance: `git init` on `main`; npm workspaces root; `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`); ESLint flat config + Prettier; Vitest workspace config; `.gitignore`/`.editorconfig`/`.nvmrc` (Node 24); `packages/shared` with one passing test; ESLint bans `Math.random`/`Date.now` in `shared`.
   - Verify: `npm install && npm run typecheck && npm run lint && npm test`
   - Files: `package.json`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `vitest.workspace.ts`, `packages/shared/{package.json,tsconfig.json,src/index.ts,test/smoke.test.ts}`
