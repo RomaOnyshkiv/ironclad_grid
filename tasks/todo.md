@@ -19,7 +19,7 @@
 
 ## Phase 2: Simulation core (TDD, `packages/shared`)
 
-- [ ] **T3: Protocol messages + guards** (S)
+- [x] **T3: Protocol messages + guards** (S)
   - Acceptance: `ClientMessage`/`ServerMessage` unions as in the spec (including `join.skin` and `players[].skin`); `parseClientMessage` validates name (1–16, `[A-Za-z0-9 _-]`), secret (4–32), skin, mode, lives, and input fields; returns `null` for malformed or unknown input, including payloads over 1 KB.
   - Verify: `npx vitest run packages/shared/test/protocol`
   - Files: `shared/src/protocol/{messages.ts,guards.ts}`, `shared/test/protocol.test.ts`
