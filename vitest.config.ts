@@ -9,10 +9,14 @@ export default defineConfig({
     alias: { '@ironclad/shared': sharedSource },
   },
   test: {
-    projects: ['shared', 'server', 'client'].map((name) => ({
-      extends: true,
-      test: { name, root: `packages/${name}`, environment: 'node' },
-    })),
+    projects: [
+      ...['shared', 'server', 'client'].map((name) => ({
+        extends: true as const,
+        test: { name, root: `packages/${name}`, environment: 'node' as const },
+      })),
+      // Repository-level checks (Jenkinsfile, release tooling).
+      { extends: true, test: { name: 'repo', include: ['scripts/test/**/*.test.ts'] } },
+    ],
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**'],

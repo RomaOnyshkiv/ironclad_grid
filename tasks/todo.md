@@ -131,7 +131,7 @@
   - Verify: `npm run test:scripts` (runs `scripts/test/create-release-branch.test.sh`) + `shellcheck`
   - Files: `scripts/create-release-branch.sh`, `scripts/test/create-release-branch.test.sh`, `package.json`
 
-- [ ] **T20: Jenkinsfile** (S)
+- [x] **T20: Jenkinsfile** (S)
   - Acceptance: declarative pipeline matching the spec's 9 stages; a `gitParameter` `RELEASE_BRANCH` filtered to `origin/(release/R-.*)`; Validate stage enforces the regex and stops cleanly when empty; build display name = release; publishes JUnit and coverage; archives the Playwright report; E2E on `PORT=8099`; prerequisites documented in a header comment.
   - Verify: if `JENKINS_URL` is available, use the declarative linter endpoint (`/pipeline-model-converter/validate`); otherwise **the human** runs it on the Pi Jenkins
   - Files: `Jenkinsfile`

@@ -306,17 +306,17 @@ The repo includes only a **declarative `Jenkinsfile`**. Installing and configuri
 
 Pipeline stages (agent: the Pi itself, Linux ARM64):
 
-| #   | Stage              | Command                                                                                               | When                                  |
-| --- | ------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | Validate           | Check `RELEASE_BRANCH` against the regex, and fail fast if it doesn't match                           | always                                |
-| 2   | Checkout           | `checkout` of `RELEASE_BRANCH`                                                                        | always                                |
-| 3   | Install            | `npm ci` + `npx playwright install chromium`                                                          | always                                |
-| 4   | Typecheck          | `npm run typecheck`                                                                                   | always                                |
-| 5   | Lint               | `npm run lint`                                                                                        | always                                |
-| 6   | Unit + integration | `npm run test:coverage` (JUnit + coverage reports published)                                          | always                                |
-| 7   | Build              | `npm run build` (the release name is embedded in the client footer and the server `/health` response) | always                                |
-| 8   | E2E                | `npm run test:e2e` with `PORT=8099`, so it doesn't clash with the live game on 8000                   | always                                |
-| 9   | Deploy             | `npm run deploy` (local mode, `PI_HOST` unset)                                                        | only after every stage above is green |
+| #   | Stage              | Command                                                                                                                    | When                                  |
+| --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | Validate           | Check `RELEASE_BRANCH` against the regex, and fail fast if it doesn't match                                                | always                                |
+| 2   | Checkout           | `checkout` of `RELEASE_BRANCH`                                                                                             | always                                |
+| 3   | Install            | `npm ci` + `npx playwright install chromium`                                                                               | always                                |
+| 4   | Typecheck          | `npm run typecheck`                                                                                                        | always                                |
+| 5   | Lint               | `npm run lint` + `npm run format:check`                                                                                    | always                                |
+| 6   | Unit + integration | `npm run test:coverage` (JUnit → `reports/`, coverage archived) + `npm run test:scripts` (deploy and release-script tests) | always                                |
+| 7   | Build              | `npm run build` (the release name is embedded in the client footer and the server `/health` response)                      | always                                |
+| 8   | E2E                | `npx playwright test` on `E2E_PORT=8099` (no rebuild), so it never clashes with the live game on 8000                      | always                                |
+| 9   | Deploy             | `npm run deploy` (local mode, `PI_HOST` unset)                                                                             | only after every stage above is green |
 
 - The build display name is set to the release branch, e.g. `#14 R-12-19-0`.
 - Post actions: archive the Playwright report and coverage, and clean the workspace.

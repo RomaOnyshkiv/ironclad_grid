@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
-    ['junit', { outputFile: 'test-results/e2e-junit.xml' }],
+    ['junit', { outputFile: 'reports/e2e-junit.xml' }],
   ],
   use: {
     baseURL: `http://localhost:${PORT}`,
