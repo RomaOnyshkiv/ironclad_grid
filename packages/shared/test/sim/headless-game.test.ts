@@ -14,6 +14,11 @@ import { DIRECTIONS, type Direction, type Slot } from '../../src/types.ts';
 import { fortifyBase } from './helpers.ts';
 
 const MAX_TICKS = 20 * 60 * TICK_HZ; // 20 minutes of game time
+/**
+ * Whole-stage simulations take seconds on slow hardware with coverage on (the Pi in
+ * Jenkins), well past Vitest's 5 s default, so they get an explicit generous budget.
+ */
+const SIMULATION_TIMEOUT_MS = 60_000;
 
 /** Holds fire when the shot could head toward its own base (down, or sideways near it). */
 function safeToFire(state: WorldState, slot: Slot, dir: Direction): boolean {
@@ -31,18 +36,26 @@ function botInputs(state: WorldState, bot: { rng: number; dir: Direction }): Pla
   };
 }
 
-function assertInvariants(state: WorldState) {
+/**
+ * Checked after every tick (thousands per game), so it uses plain comparisons and only
+ * builds an error when something is actually wrong; `expect` per tick is far slower.
+ */
+function assertInvariants(state: WorldState): void {
   for (const tank of allTanks(state)) {
     const rect = tankRect(tank);
-    expect(insideWorld(rect), `tank ${tank.id} outside the arena`).toBe(true);
+    if (!insideWorld(rect)) {
+      throw new Error(`tick ${state.tick}: tank ${tank.id} outside the arena`);
+    }
     for (const [cx, cy] of coveredCells(rect)) {
-      expect(
-        TANK_BLOCKING_TILES.has(tileAt(state.tiles, cx, cy)),
-        `tank ${tank.id} inside a wall at (${cx},${cy}) on tick ${state.tick}`,
-      ).toBe(false);
+      if (TANK_BLOCKING_TILES.has(tileAt(state.tiles, cx, cy))) {
+        throw new Error(`tick ${state.tick}: tank ${tank.id} inside a wall at (${cx},${cy})`);
+      }
     }
   }
-  expect(state.enemies.length + state.pendingSpawns.length).toBeLessThanOrEqual(MAX_ACTIVE_ENEMIES);
+  const active = state.enemies.length + state.pendingSpawns.length;
+  if (active > MAX_ACTIVE_ENEMIES) {
+    throw new Error(`tick ${state.tick}: ${active} active enemies (max ${MAX_ACTIVE_ENEMIES})`);
+  }
 }
 
 function playStage(seed: number, mode: 1 | 2, fortified: boolean) {
@@ -57,7 +70,7 @@ function playStage(seed: number, mode: 1 | 2, fortified: boolean) {
     destroyed += result.events.filter((e) => e.type === 'enemyDestroyed').length;
     assertInvariants(state);
     const now = enemiesRemaining(state);
-    expect(now).toBeLessThanOrEqual(remaining);
+    if (now > remaining) throw new Error(`tick ${state.tick}: remaining enemies rose to ${now}`);
     remaining = now;
   }
   return { state, destroyed };
@@ -77,15 +90,45 @@ describe('headless game on stage 1', () => {
       expect(destroyed).toBe(20);
       expect(enemiesRemaining(state)).toBe(0);
     },
+    SIMULATION_TIMEOUT_MS,
   );
 
   it.each([
     [1, 1],
     [2, 2],
-  ] as const)('open base, seed %s, %s player(s): ends cleanly', (seed, mode) => {
-    const { state } = playStage(seed, mode, false);
-    expect(['levelComplete', 'gameOver']).toContain(state.status);
-    // Lives are unlimited, so a lost game can only mean the base fell.
-    if (state.status === 'gameOver') expect(state.baseDestroyed).toBe(true);
+  ] as const)(
+    'open base, seed %s, %s player(s): ends cleanly',
+    (seed, mode) => {
+      const { state } = playStage(seed, mode, false);
+      expect(['levelComplete', 'gameOver']).toContain(state.status);
+      // Lives are unlimited, so a lost game can only mean the base fell.
+      if (state.status === 'gameOver') expect(state.baseDestroyed).toBe(true);
+    },
+    SIMULATION_TIMEOUT_MS,
+  );
+});
+
+describe('invariant checker', () => {
+  const fresh = () => createWorld(LEVELS[0]!, { mode: 1, lives: 3 }, 1);
+
+  it('accepts a valid world', () => {
+    expect(() => assertInvariants(fresh())).not.toThrow();
+  });
+
+  it('catches a tank inside a wall, outside the arena, or too many enemies', () => {
+    const inWall = fresh();
+    inWall.players[0]!.tank!.x = 2 * CELL; // stage 1 has brick at cells (2..3, 2..3)
+    inWall.players[0]!.tank!.y = 2 * CELL;
+    expect(() => assertInvariants(inWall)).toThrow(/inside a wall/);
+
+    const outside = fresh();
+    outside.players[0]!.tank!.x = -1;
+    expect(() => assertInvariants(outside)).toThrow(/outside the arena/);
+
+    const crowded = fresh();
+    for (let i = 0; i <= MAX_ACTIVE_ENEMIES; i++) {
+      crowded.pendingSpawns.push({ type: 'trooper', spawnIndex: 0, ticksLeft: 10 });
+    }
+    expect(() => assertInvariants(crowded)).toThrow(/active enemies/);
   });
 });
