@@ -15,7 +15,7 @@ beforeAll(async () => {
   writeFileSync(join(clientDir, 'index.html'), '<!doctype html><title>t</title>');
   writeFileSync(join(clientDir, 'app.js'), 'console.log(1)');
   writeFileSync(join(root, 'secret.txt'), 'top secret');
-  app = await startApp({ port: 0, clientDir, release: 'R-12-19-0' });
+  app = await startApp({ port: 0, clientDir, release: 'R-12-19-0', rejoinTimeoutMs: 180_000 });
   base = `http://localhost:${app.port}`;
 });
 

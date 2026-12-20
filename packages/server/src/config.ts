@@ -5,6 +5,7 @@ export interface ServerConfig {
   port: number;
   clientDir: string;
   release: string;
+  rejoinTimeoutMs: number;
 }
 
 const DEFAULT_PORT = 8000;
@@ -14,6 +15,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     port: parsePort(env.PORT),
     clientDir: env.CLIENT_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url)),
     release: env.RELEASE_NAME ?? readBuiltRelease() ?? 'dev',
+    rejoinTimeoutMs: parseRejoinTimeout(env.REJOIN_TIMEOUT),
   };
 }
 
@@ -24,6 +26,18 @@ export function parsePort(raw: string | undefined): number {
     throw new Error(`Invalid PORT: ${raw}`);
   }
   return port;
+}
+
+const DEFAULT_REJOIN_TIMEOUT_S = 180;
+
+/** REJOIN_TIMEOUT is given in whole seconds. */
+export function parseRejoinTimeout(raw: string | undefined): number {
+  if (raw === undefined || raw === '') return DEFAULT_REJOIN_TIMEOUT_S * 1000;
+  const seconds = Number(raw);
+  if (!Number.isInteger(seconds) || seconds <= 0) {
+    throw new Error(`Invalid REJOIN_TIMEOUT (whole seconds > 0): ${raw}`);
+  }
+  return seconds * 1000;
 }
 
 function readBuiltRelease(): string | undefined {

@@ -14,10 +14,21 @@ describe('config', () => {
 
   it('reads release and client dir from env', () => {
     const config = loadConfig({ PORT: '1234', RELEASE_NAME: 'R-01-02-3', CLIENT_DIR: '/x' });
-    expect(config).toEqual({ port: 1234, clientDir: '/x', release: 'R-01-02-3' });
+    expect(config).toMatchObject({ port: 1234, clientDir: '/x', release: 'R-01-02-3' });
   });
 
   it('falls back to dev when no release is known', () => {
     expect(loadConfig({}).release).toBe('dev');
+  });
+});
+
+describe('rejoin timeout', () => {
+  it('defaults to 3 minutes and reads REJOIN_TIMEOUT in seconds', () => {
+    expect(loadConfig({}).rejoinTimeoutMs).toBe(180_000);
+    expect(loadConfig({ REJOIN_TIMEOUT: '30' }).rejoinTimeoutMs).toBe(30_000);
+  });
+
+  it.each(['0', '-5', 'abc', '1.5'])('rejects REJOIN_TIMEOUT=%s', (raw) => {
+    expect(() => loadConfig({ REJOIN_TIMEOUT: raw })).toThrow(/REJOIN_TIMEOUT/);
   });
 });

@@ -58,7 +58,7 @@
   - Verify: `npx vitest run packages/server/test/session-lobby`
   - Files: `server/src/session.ts`, `server/src/ports.ts`, `server/test/session-lobby.test.ts`
 
-- [ ] **T10: Session: disconnect, rejoin, pause, timeout** (S)
+- [x] **T10: Session: disconnect, rejoin, pause, timeout** (S)
   - Acceptance: a disconnect in PLAYING reserves the slot (score/lives kept, tank removed); rejoin with a matching name + secret (constant-time compare) respawns the tank without losing a life; wrong secret → `bad_credentials`; all disconnected (including 1P) → sim paused, reset after `REJOIN_TIMEOUT` (default 3 min, env); secrets never appear in any outgoing message.
   - Verify: `npx vitest run packages/server/test/session-rejoin` (fake timers)
   - Files: `server/src/session.ts`, `server/test/session-rejoin.test.ts`

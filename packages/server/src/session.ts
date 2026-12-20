@@ -1,5 +1,7 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   createWorld,
+  setPlayerPresent,
   LEVELS,
   step,
   type ClientMessage,
@@ -20,7 +22,11 @@ export interface SessionOptions {
   transport: Transport;
   clock: Clock;
   photos?: PhotoLookup;
+  /** How long a fully-disconnected game waits for a rejoin before resetting. */
+  rejoinTimeoutMs?: number;
 }
+
+export const DEFAULT_REJOIN_TIMEOUT_MS = 180_000;
 
 interface Seat {
   slot: Slot;
@@ -42,6 +48,8 @@ export class Session {
   private readonly transport: Transport;
   private readonly clock: Clock;
   private readonly photos: PhotoLookup;
+  private readonly rejoinTimeoutMs: number;
+  private rejoinTimer: unknown = null;
 
   private currentPhase: SessionPhase = 'EMPTY';
   private seats: Seat[] = [];
@@ -55,6 +63,12 @@ export class Session {
     this.transport = opts.transport;
     this.clock = opts.clock;
     this.photos = opts.photos ?? noPhotos;
+    this.rejoinTimeoutMs = opts.rejoinTimeoutMs ?? DEFAULT_REJOIN_TIMEOUT_MS;
+  }
+
+  /** True while a game is running but every player is disconnected. */
+  get paused(): boolean {
+    return this.currentPhase === 'PLAYING' && this.seats.every((s) => s.client === null);
   }
 
   get phase(): SessionPhase {
@@ -96,8 +110,15 @@ export class Session {
     if (!seat) return;
 
     if (this.currentPhase === 'PLAYING') {
-      // T10: reserve the seat for rejoin. Until then, treat as leaving.
+      // Keep the seat (score, lives) for a rejoin; the partner plays on.
       seat.client = null;
+      this.inputs[seat.slot] = { dir: null, fire: false };
+      if (this.currentWorld) {
+        this.currentWorld = setPlayerPresent(this.currentWorld, seat.slot, false);
+      }
+      if (this.paused) {
+        this.rejoinTimer = this.clock.setTimeout(() => this.reset(), this.rejoinTimeoutMs);
+      }
       this.broadcastLobby();
       return;
     }
@@ -111,7 +132,7 @@ export class Session {
 
   /** Advances the world one tick (called by the game loop at TICK_HZ). */
   tick(): void {
-    if (this.currentPhase !== 'PLAYING' || !this.currentWorld) return;
+    if (this.currentPhase !== 'PLAYING' || !this.currentWorld || this.paused) return;
     if (this.currentWorld.status === 'playing') {
       this.currentWorld = step(this.currentWorld, this.inputs).state;
     }
@@ -138,9 +159,31 @@ export class Session {
       case 'LOBBY':
         return this.reject(client, 'full');
       case 'PLAYING':
+        return this.rejoin(client, message);
       case 'GAME_OVER':
         return this.reject(client, 'in_progress');
     }
+  }
+
+  /** During a game, only a disconnected player can come back, with the same name + secret. */
+  private rejoin(client: ClientId, message: JoinMessage): void {
+    const wanted = message.name.toLowerCase();
+    const seat = this.seats.find((s) => s.name.toLowerCase() === wanted);
+    if (!seat) return this.reject(client, 'in_progress');
+    if (seat.client !== null) return this.reject(client, 'name_taken');
+    if (!secretsMatch(seat.secret, message.secret)) return this.reject(client, 'bad_credentials');
+
+    if (this.rejoinTimer !== null) {
+      this.clock.clearTimeout(this.rejoinTimer);
+      this.rejoinTimer = null;
+    }
+    seat.client = client;
+    seat.skin = this.resolveSkin(client, message);
+    if (this.currentWorld) {
+      this.currentWorld = setPlayerPresent(this.currentWorld, seat.slot, true);
+    }
+    this.broadcastLobby();
+    this.transport.send(client, { type: 'gameStart' });
   }
 
   private configure(client: ClientId, message: ConfigureMessage): void {
@@ -190,13 +233,25 @@ export class Session {
     this.currentPhase = 'GAME_OVER';
     const scores: Partial<Record<Slot, number>> = {};
     for (const p of world.players) scores[p.slot] = p.score;
+
+    // Seats are only reserved during play: absent players leave now. If the host is the
+    // one gone, the remaining player takes over as host.
+    this.seats = this.seats.filter((s) => s.client !== null);
+    const remaining = this.seats[0];
+    if (remaining && !this.seats.some((s) => s.slot === 'P1')) remaining.slot = 'P1';
+
     this.broadcastLobby();
     this.broadcast({ type: 'gameOver', scores, victory: world.status === 'levelComplete' });
   }
 
-  private reset(reason: 'host_left'): void {
+  /** Back to EMPTY. Connected non-host players are told why (if a reason is given). */
+  private reset(reason?: 'host_left'): void {
+    if (this.rejoinTimer !== null) {
+      this.clock.clearTimeout(this.rejoinTimer);
+      this.rejoinTimer = null;
+    }
     for (const seat of this.seats) {
-      if (seat.client && seat.slot !== 'P1') {
+      if (reason && seat.client && seat.slot !== 'P1') {
         this.transport.send(seat.client, { type: 'sessionReset', reason });
       }
     }
@@ -215,11 +270,16 @@ export class Session {
   // ---- Helpers -----------------------------------------------------------------
 
   private seat(client: ClientId, slot: Slot, message: JoinMessage): void {
-    const wantsPhoto = message.skin === 'photo';
-    const skin: Skin = wantsPhoto && this.photos.has(message.name) ? 'photo' : 'classic';
+    const skin = this.resolveSkin(client, message);
     this.seats.push({ slot, name: message.name, secret: message.secret, skin, client });
-    if (wantsPhoto && skin === 'classic')
-      this.notices.set(client, `No photo found for ${message.name}; using the classic tank.`);
+  }
+
+  /** Photo skin only if a photo exists; otherwise classic, with a notice explaining why. */
+  private resolveSkin(client: ClientId, message: JoinMessage): Skin {
+    if (message.skin !== 'photo') return 'classic';
+    if (this.photos.has(message.name)) return 'photo';
+    this.notices.set(client, `No photo found for ${message.name}; using the classic tank.`);
+    return 'classic';
   }
 
   private seatOf(client: ClientId): Seat | undefined {
@@ -258,4 +318,11 @@ export class Session {
       });
     }
   }
+}
+
+/** Constant-time comparison (hashing first makes the lengths equal). */
+function secretsMatch(expected: string, given: string): boolean {
+  const a = createHash('sha256').update(expected).digest();
+  const b = createHash('sha256').update(given).digest();
+  return timingSafeEqual(a, b);
 }
