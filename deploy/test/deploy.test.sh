@@ -72,6 +72,29 @@ DEPLOY_DIR=/ "$DEPLOY" >/dev/null 2>&1
 set -e
 pass "bad arguments rejected"
 
+# Missing systemd unit: fails with setup instructions instead of a bare systemctl error.
+FAKEBIN="$TMP/fakebin"
+mkdir -p "$FAKEBIN"
+printf '#!/bin/sh\nexit 0\n' >"$FAKEBIN/systemctl" # list-unit-files: prints nothing
+printf '#!/bin/sh\necho "sudo must not be reached" >&2; exit 99\n' >"$FAKEBIN/sudo"
+chmod +x "$FAKEBIN/systemctl" "$FAKEBIN/sudo"
+set +e
+env -u RESTART_CMD PATH="$FAKEBIN:$PATH" DEPLOY_DIR="$APP" "$DEPLOY" >"$TMP/nounit.log" 2>&1
+code=$?
+set -e
+[ $code -eq 1 ] || fail "missing unit should fail with exit 1 (got $code)"
+grep -q 'systemd unit is not installed' "$TMP/nounit.log" || fail "no setup help shown"
+grep -q 'sudo must not be reached' "$TMP/nounit.log" && fail "tried to restart a missing unit"
+pass "missing systemd unit explained, restart not attempted"
+
+# Installed unit: the default restart command runs.
+printf '#!/bin/sh\necho "ironclad.service enabled enabled"\n' >"$FAKEBIN/systemctl"
+printf '#!/bin/sh\necho "restart called: $*" >"%s/restart.log"\n' "$TMP" >"$FAKEBIN/sudo"
+env -u RESTART_CMD PATH="$FAKEBIN:$PATH" DEPLOY_DIR="$APP" "$DEPLOY" >"$TMP/withunit.log" 2>&1 ||
+  fail "deploy with an installed unit failed"
+grep -q 'restart called: systemctl restart ironclad' "$TMP/restart.log" || fail "service not restarted"
+pass "installed unit is restarted"
+
 PORT=8097
 if curl -fs -o /dev/null "http://localhost:$PORT/health"; then fail "port $PORT is already in use"; fi
 # Started directly (no subshell) so $! is the server itself and cleanup can stop it.

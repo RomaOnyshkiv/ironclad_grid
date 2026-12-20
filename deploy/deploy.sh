@@ -37,10 +37,20 @@ DEPLOY_DIR="${DEPLOY_DIR:-/opt/ironclad}"
 SERVICE="${SERVICE:-ironclad}"
 PI_HOST="${PI_HOST:-}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
-RESTART_CMD="${RESTART_CMD:-sudo systemctl restart $SERVICE}"
+# Only the default restart command implies systemd; a custom one is trusted as given.
+if [ -z "${RESTART_CMD:-}" ]; then
+  RESTART_CMD="sudo systemctl restart $SERVICE"
+  USES_SYSTEMD=1
+else
+  USES_SYSTEMD=0
+fi
 HEALTH_CHECK="${HEALTH_CHECK:-1}"
 HEALTH_PORT="${HEALTH_PORT:-8000}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+systemd_unit_installed() {
+  systemctl list-unit-files "$SERVICE.service" --no-legend 2>/dev/null | grep -q "^$SERVICE.service"
+}
 
 log() { printf '[deploy] %s\n' "$*"; }
 
@@ -101,6 +111,19 @@ if [ -z "$PI_HOST" ]; then
   run mkdir -p "$DEPLOY_DIR/user_photo"
   run rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$STAGE/" "$DEPLOY_DIR/"
   run bash -c "cd '$DEPLOY_DIR' && $INSTALL"
+  if [ "$USES_SYSTEMD" = 1 ] && [ "$DRY_RUN" != 1 ] && ! systemd_unit_installed; then
+    cat >&2 <<HELP
+The $SERVICE systemd unit is not installed, so the game cannot be (re)started.
+The files are deployed. Finish the one-time setup on this machine as an admin
+(see deploy/README.md), then re-run the build:
+
+  id ironclad || sudo useradd --system --no-create-home --shell /usr/sbin/nologin ironclad
+  sudo cp $DEPLOY_DIR/deploy/ironclad.service /etc/systemd/system/$SERVICE.service
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now $SERVICE
+HELP
+    exit 1
+  fi
   log "restarting: $RESTART_CMD"
   run bash -c "$RESTART_CMD"
 else
