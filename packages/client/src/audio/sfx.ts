@@ -1,3 +1,4 @@
+import { JINGLES, type Jingle } from './jingles.ts';
 import { ONE_SHOTS, type OneShot } from './sounds.ts';
 import { render } from './synth.ts';
 
@@ -61,7 +62,7 @@ export class Sfx {
       this.master = ctx.createGain();
       this.master.gain.value = this.mutedValue ? 0 : 1;
       this.master.connect(ctx.destination);
-      for (const [name, recipe] of Object.entries(ONE_SHOTS)) {
+      for (const [name, recipe] of Object.entries({ ...ONE_SHOTS, ...JINGLES })) {
         this.buffers.set(name, this.toBuffer(render(recipe, ctx.sampleRate)));
       }
     }
@@ -75,7 +76,7 @@ export class Sfx {
     return buffer;
   }
 
-  play(name: OneShot): void {
+  play(name: OneShot | Jingle): void {
     if (this.mutedValue || !this.ctx || !this.master) return;
     const buffer = this.buffers.get(name);
     if (!buffer) return;

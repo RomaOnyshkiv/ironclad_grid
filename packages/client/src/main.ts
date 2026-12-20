@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { SnapshotMessage } from '@ironclad/shared';
-import { presenceSounds, soundsFor } from './audio/events.ts';
+import { jinglesFor, presenceSounds, soundsFor } from './audio/events.ts';
+import { EngineLoops, loopTargets } from './audio/loops.ts';
 import { Sfx } from './audio/sfx.ts';
 import { debugState, exposeDebugState } from './debug.ts';
 import { attachKeyboard } from './input/keyboard.ts';
@@ -26,6 +27,7 @@ let photoVersion = 0;
 let lastHudPlayers: SnapshotMessage['hud']['players'] | null = null;
 
 const sfx = new Sfx(() => new AudioContext(), localStorage);
+const engines = new EngineLoops(sfx);
 // Browsers allow audio only after a user gesture.
 window.addEventListener('pointerdown', () => sfx.unlock());
 window.addEventListener('keydown', (event) => {
@@ -69,6 +71,7 @@ function onNetEvent(event: NetEvent): void {
     lastHudPlayers = null;
     photoVersion++; // a new game fetches photos again (they may have been replaced)
   }
+  if (event.type === 'gameOver') sfx.play(event.victory ? 'victory' : 'gameOver');
   state = reduce(state, event);
   render();
 }
@@ -107,11 +110,15 @@ new Phaser.Game({
       muted: () => sfx.muted,
       onEvents: (events) => {
         for (const sound of soundsFor(events)) sfx.play(sound);
+        for (const tune of jinglesFor(events)) sfx.play(tune);
       },
+      onStageStart: () => sfx.play('stageStart'),
       onPhotoTanks: (slots) => {
         debugState.photoTanks = slots;
       },
       onFrame: (frame) => {
+        const playing = screenOf(state).kind === 'playing';
+        engines.update(loopTargets(playing ? frame : null, state.lobby?.you ?? null));
         if ((frame?.tick ?? null) === debugState.tick) return; // only on new ticks
         if (frame) {
           for (const sound of presenceSounds(lastHudPlayers, frame.hud.players)) sfx.play(sound);

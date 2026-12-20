@@ -1,4 +1,5 @@
 import type { SimEvent, SnapshotMessage } from '@ironclad/shared';
+import type { Jingle } from './jingles.ts';
 import type { OneShot } from './sounds.ts';
 
 const BY_EVENT: Partial<Record<SimEvent['type'], OneShot>> = {
@@ -42,4 +43,9 @@ export function presenceSounds(before: HudPlayers | null, after: HudPlayers): On
     if (!was.present && p.present) out.push('chime');
   }
   return out;
+}
+
+/** Tunes triggered by simulation events (game over/victory come from the gameOver message). */
+export function jinglesFor(events: readonly SimEvent[]): Jingle[] {
+  return events.some((e) => e.type === 'levelComplete') ? ['stageClear'] : [];
 }

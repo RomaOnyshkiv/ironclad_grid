@@ -107,7 +107,7 @@
   - Verify: `npx vitest run packages/client/test/sfx` + a manual listen
   - Files: `client/src/audio/{synth.ts,sfx.ts,events.ts}`, `client/test/sfx.test.ts`
 
-- [ ] **T16b: Engine loops + jingles** (S)
+- [x] **T16b: Engine loops + jingles** (S)
   - Acceptance: player engine hum loops while moving (the enemy hum is quieter), with no clicks on start/stop; **original** short jingles for stage start, stage clear, game over, and victory; loop start/stop logic is unit-tested.
   - Verify: `npx vitest run packages/client/test/sfx` + a manual listen
   - Files: `client/src/audio/{loops.ts,jingles.ts}`, `client/test/sfx-loops.test.ts`

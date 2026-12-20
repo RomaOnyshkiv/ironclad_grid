@@ -50,6 +50,8 @@ export interface GameSceneDeps {
   skins?: () => Partial<Record<Slot, { name: string; skin: Skin }>>;
   /** Bumped per game so replaced photos are fetched again. */
   photoVersion?: () => number;
+  /** Called when a new stage's intro card appears. */
+  onStageStart?: (stage: number) => void;
   /** Whether sound is muted (shown in the side panel). */
   muted?: () => boolean;
   /** Slots currently drawn with their photo (for E2E checks). */
@@ -195,6 +197,7 @@ export class GameScene extends Phaser.Scene {
     if (frame.hud.stage !== this.shownStage) {
       this.shownStage = frame.hud.stage;
       this.stageCardUntil = time + STAGE_CARD_MS;
+      this.deps.onStageStart?.(frame.hud.stage);
       this.stageCardText.setText(`STAGE ${frame.hud.stage}\n${frame.hud.levelName.toUpperCase()}`);
     }
     this.stageCard.setVisible(time < this.stageCardUntil && !frame.hud.stageCleared);
