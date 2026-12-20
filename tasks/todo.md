@@ -121,7 +121,7 @@
 
 ## Phase 5: Ops
 
-- [ ] **T18: systemd unit + deploy script** (S)
+- [x] **T18: systemd unit + deploy script** (S)
   - Acceptance: `deploy/ironclad.service` (Restart=always, `PORT`/`REJOIN_TIMEOUT`/`RELEASE_NAME`/`USER_PHOTO_DIR` env, non-root user); deploy creates `${DEPLOY_DIR}/user_photo` if missing and **never** overwrites or deletes it (rsync `--exclude user_photo/`, and the local copy skips it); `deploy/deploy.sh` does a local install into `DEPLOY_DIR` when `PI_HOST` is unset and an rsync+ssh install otherwise, ending with `sudo systemctl restart ironclad`; `shellcheck` is clean; `--dry-run` flag.
   - Verify: `shellcheck deploy/deploy.sh` + `DEPLOY_DIR=$(mktemp -d) deploy/deploy.sh --dry-run`
   - Files: `deploy/{ironclad.service,deploy.sh}`, `package.json`

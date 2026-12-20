@@ -23,7 +23,9 @@
     "test:e2e": "npm run build && playwright test",
     "check": "npm run typecheck && npm run lint && npm test",
     "perf": "node --conditions=source packages/server/test/perf/tick.ts",
-    "soak": "node --conditions=source packages/server/test/perf/soak.ts"
+    "soak": "node --conditions=source packages/server/test/perf/soak.ts",
+    "deploy": "bash deploy/deploy.sh",
+    "test:scripts": "bash deploy/test/deploy.test.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

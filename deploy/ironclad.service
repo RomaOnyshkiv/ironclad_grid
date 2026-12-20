@@ -1,0 +1,36 @@
+# systemd unit for the Ironclad Grid game server on the Raspberry Pi.
+# One-time install (as root), see deploy/README.md:
+#   cp deploy/ironclad.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now ironclad
+[Unit]
+Description=Ironclad Grid game server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=ironclad
+Group=ironclad
+WorkingDirectory=/opt/ironclad
+Environment=NODE_ENV=production
+Environment=PORT=8000
+Environment=REJOIN_TIMEOUT=180
+Environment=LOG_LEVEL=info
+Environment=USER_PHOTO_DIR=/opt/ironclad/user_photo
+# Optional local overrides (e.g. PORT) without editing this file:
+EnvironmentFile=-/etc/default/ironclad
+# The release name comes from packages/server/dist/release.json, written at build time.
+ExecStart=/usr/bin/env node packages/server/dist/main.js
+Restart=always
+RestartSec=2
+
+# Hardening: the server only reads its files and listens on one port.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadOnlyPaths=/opt/ironclad
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
