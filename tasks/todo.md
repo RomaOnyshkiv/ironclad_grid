@@ -29,7 +29,7 @@
   - Verify: `npx vitest run packages/shared/test/levels`
   - Files: `shared/src/levels/{types.ts,loader.ts,level1.json}`, `shared/test/levels.test.ts`
 
-- [ ] **T5: World state + player movement + tile collision** (M)
+- [x] **T5: World state + player movement + tile collision** (M)
   - Acceptance: `createWorld(level, settings, seed)`; `step()` moves tanks by integer speed per tick, snaps to the lane when turning, and is blocked by brick/steel/water/base/map edge/other tanks; bushes don't block.
   - Verify: `npx vitest run packages/shared/test/sim/movement`
   - Files: `shared/src/sim/{world.ts,step.ts,movement.ts,constants.ts}`, `shared/test/sim/movement.test.ts`
