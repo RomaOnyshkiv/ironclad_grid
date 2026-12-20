@@ -73,7 +73,7 @@
   - Verify: `npx vitest run packages/client` + `npm run test:e2e -- e2e/lobby.spec.ts`
   - Files: `client/src/net/client.ts`, `client/src/scenes/{Join.ts,Lobby.ts,WaitingForP2.ts}`, `client/test/lobbyView.test.ts`, `e2e/lobby.spec.ts`
 
-- [ ] **T13: Client: Game scene, textures, interpolation, input** (M)
+- [x] **T13: Client: Game scene, textures, interpolation, input** (M)
   - Acceptance: an original pixel-style palette and silhouettes; textures generated at boot (2 player tanks, 4 enemy types + Juggernaut armor tints, brick/steel/water/bush, an original base emblem, spawn sparkle, explosion frames); black arena plus a right-side panel layout; a snapshot buffer rendering 100 ms behind with lerp; bushes drawn above tanks; keyboard (arrows/WASD + Space) → `input` sent only on change; interpolation and input mapping are unit-tested; E2E (b) 2P shared brick destruction.
   - Verify: `npx vitest run packages/client` + `npm run test:e2e -- e2e/coop.spec.ts`
   - Files: `client/src/render/textures.ts`, `client/src/net/snapshotBuffer.ts`, `client/src/input/keyboard.ts`, `client/src/scenes/Game.ts`, `e2e/coop.spec.ts`

@@ -4,6 +4,9 @@ export const debugState: IroncladDebugState = {
   screen: 'connecting',
   phase: null,
   you: null,
+  tick: null,
+  tiles: null,
+  playerTanks: [],
 };
 
 export function exposeDebugState(): void {

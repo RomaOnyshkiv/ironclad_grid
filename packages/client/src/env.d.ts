@@ -8,6 +8,10 @@ interface IroncladDebugState {
   /** Last session phase seen from the server, if any. */
   phase: string | null;
   you: string | null;
+  /** Rendered world (for E2E assertions); null when no game is shown. */
+  tick: number | null;
+  tiles: number[] | null;
+  playerTanks: { slot: string; x: number; y: number; dir: string }[];
 }
 
 interface Window {

@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { debugState, exposeDebugState } from './debug.ts';
+import { attachKeyboard } from './input/keyboard.ts';
 import { NetClient, type NetEvent } from './net/client.ts';
-import { BootScene } from './scenes/Boot.ts';
+import { SnapshotBuffer } from './net/snapshotBuffer.ts';
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from './render/layout.ts';
+import { GameScene } from './scenes/Game.ts';
 import { initialState, reduce, screenOf, type ClientState } from './state/clientState.ts';
 import { Screens } from './ui/screens.ts';
 import './ui/styles.css';
@@ -15,6 +18,8 @@ const overlay = document.getElementById('overlay');
 if (!overlay) throw new Error('#overlay missing');
 
 let state: ClientState = initialState();
+const buffer = new SnapshotBuffer();
+const now = () => performance.now();
 
 const net = new NetClient(onNetEvent);
 const screens = new Screens(overlay, {
@@ -23,12 +28,30 @@ const screens = new Screens(overlay, {
   playAgain: () => net.send({ type: 'playAgain' }),
   reconnect: () => {
     state = initialState();
+    buffer.clear();
     render();
     net.connect();
   },
 });
 
+attachKeyboard(
+  window,
+  () => screenOf(state).kind === 'playing',
+  (message) => net.send(message),
+);
+
 function onNetEvent(event: NetEvent): void {
+  if (event.type === 'snapshot') {
+    buffer.push(event, now());
+    return; // snapshots don't change menus; the scene samples the buffer
+  }
+  if (
+    event.type === 'gameStart' ||
+    event.type === 'sessionReset' ||
+    event.type === 'socketClosed'
+  ) {
+    buffer.clear();
+  }
   state = reduce(state, event);
   render();
 }
@@ -50,11 +73,24 @@ function render(): void {
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 832,
-  height: 624,
+  width: CANVAS_WIDTH,
+  height: CANVAS_HEIGHT,
   backgroundColor: '#000000',
   pixelArt: true,
-  scene: [BootScene],
+  scene: [
+    new GameScene({
+      buffer,
+      now,
+      onFrame: (frame) => {
+        if ((frame?.tick ?? null) === debugState.tick) return; // only copy on new ticks
+        debugState.tick = frame?.tick ?? null;
+        debugState.tiles = frame ? [...frame.tiles] : null;
+        debugState.playerTanks = (frame?.tanks ?? []).flatMap((t) =>
+          t.slot ? [{ slot: t.slot, x: t.x, y: t.y, dir: t.dir }] : [],
+        );
+      },
+    }),
+  ],
 });
 
 render();
