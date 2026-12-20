@@ -13,6 +13,7 @@ import type { RenderFrame, SnapshotBuffer } from '../net/snapshotBuffer.ts';
 import { ARENA_PX, CANVAS_HEIGHT, CANVAS_WIDTH, PANEL_PX, toScreen } from '../render/layout.ts';
 import { ARMOR_TINTS } from '../render/palette.ts';
 import { generateTextures, tankKey } from '../render/textures.ts';
+import { Hud } from './Hud.ts';
 
 /** How far behind the newest snapshot we render, to interpolate smoothly. */
 export const RENDER_DELAY_MS = 100;
@@ -39,7 +40,11 @@ export interface GameSceneDeps {
   now: () => number;
   onFrame?: (frame: RenderFrame | null) => void;
   onEvents?: (events: SimEvent[]) => void;
+  /** Which slot this client controls, for the HUD marker. */
+  you?: () => string | null;
 }
+
+const STAGE_CARD_MS = 2200;
 
 interface Effect {
   sprite: Phaser.GameObjects.Image;
@@ -61,6 +66,11 @@ export class GameScene extends Phaser.Scene {
   private bullets = new Map<number, Phaser.GameObjects.Image>();
   private sparkles: Phaser.GameObjects.Image[] = [];
   private effects: Effect[] = [];
+  private hud!: Hud;
+  private stageCard!: Phaser.GameObjects.Container;
+  private stageCardText!: Phaser.GameObjects.Text;
+  private shownStage: number | null = null;
+  private stageCardUntil = 0;
 
   constructor(deps: GameSceneDeps) {
     super('Game');
@@ -100,6 +110,22 @@ export class GameScene extends Phaser.Scene {
         color: '#3a4232',
       })
       .setOrigin(0.5);
+    this.hud = new Hud(this, DEPTH.panel + 1);
+    this.stageCardText = this.add
+      .text(0, 0, '', {
+        fontFamily: 'monospace',
+        fontSize: '28px',
+        color: '#e0a526',
+        align: 'center',
+      })
+      .setOrigin(0.5);
+    this.stageCard = this.add
+      .container(ARENA_PX / 2, CANVAS_HEIGHT / 2, [
+        this.add.rectangle(0, 0, ARENA_PX, 96, 0x1a1e17, 0.92),
+        this.stageCardText,
+      ])
+      .setDepth(DEPTH.fx + 1)
+      .setVisible(false);
     this.cameras.main.setSize(CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
@@ -109,10 +135,19 @@ export class GameScene extends Phaser.Scene {
     this.deps.onFrame?.(frame);
     this.title.setVisible(frame === null);
     this.base.setVisible(frame !== null);
+    this.hud.update(frame?.hud ?? null, this.deps.you?.() ?? null, time);
     if (!frame) {
       this.clearDynamic();
+      this.shownStage = null;
+      this.stageCard.setVisible(false);
       return;
     }
+    if (frame.hud.stage !== this.shownStage) {
+      this.shownStage = frame.hud.stage;
+      this.stageCardUntil = time + STAGE_CARD_MS;
+      this.stageCardText.setText(`STAGE ${frame.hud.stage}\n${frame.hud.levelName.toUpperCase()}`);
+    }
+    this.stageCard.setVisible(time < this.stageCardUntil);
     this.syncTiles(frame.tiles, time);
     this.base.setTexture(frame.hud.baseDestroyed ? 'base-destroyed' : 'base');
     this.syncTanks(frame.tanks, time);

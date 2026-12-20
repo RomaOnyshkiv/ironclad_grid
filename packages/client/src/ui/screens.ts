@@ -82,15 +82,19 @@ export class Screens {
           ),
         ]);
       case 'gameOver':
-        return panel(screen.victory ? 'Victory!' : 'Game over', [
-          ...Object.entries(screen.scores).map(([slot, score]) =>
-            para(
-              `${slot}: ${score} points${slot === screen.you ? ' (you)' : ''}`,
-              slot.toLowerCase(),
+        return panel(
+          screen.victory ? 'Victory!' : 'Game over',
+          [
+            ...screen.results.map((r) =>
+              para(
+                `${r.name} (${r.slot}): ${r.score} points${r.slot === screen.you ? ' · you' : ''}`,
+                r.slot.toLowerCase(),
+              ),
             ),
-          ),
-          button('Play again', () => this.actions.playAgain(), true),
-        ]);
+            button('Play again', () => this.actions.playAgain(), true),
+          ],
+          screen.victory ? 'All stages cleared' : 'The base has fallen or no lives remain',
+        );
     }
   }
 

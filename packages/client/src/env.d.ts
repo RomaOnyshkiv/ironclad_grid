@@ -11,6 +11,11 @@ interface IroncladDebugState {
   /** Rendered world (for E2E assertions); null when no game is shown. */
   tick: number | null;
   tiles: number[] | null;
+  hud: {
+    stage: number;
+    enemyReserve: number;
+    players: { slot: string; lives: number | null; present: boolean }[];
+  } | null;
   playerTanks: { slot: string; x: number; y: number; dir: string }[];
 }
 

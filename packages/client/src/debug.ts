@@ -6,6 +6,7 @@ export const debugState: IroncladDebugState = {
   you: null,
   tick: null,
   tiles: null,
+  hud: null,
   playerTanks: [],
 };
 

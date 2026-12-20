@@ -27,7 +27,12 @@ export type Screen =
   | { kind: 'waitingForP2'; settings: GameSettings | null }
   | { kind: 'guestLobby'; hostName: string; settings: GameSettings | null }
   | { kind: 'playing' }
-  | { kind: 'gameOver'; scores: GameOverMessage['scores']; victory: boolean; you: Slot };
+  | {
+      kind: 'gameOver';
+      results: { slot: Slot; name: string; score: number }[];
+      victory: boolean;
+      you: Slot;
+    };
 
 export function initialState(): ClientState {
   return { connection: 'connecting', lobby: null, gameOver: null, error: null, inGame: false };
@@ -80,13 +85,21 @@ export function screenOf(state: ClientState): Screen {
   if (state.inGame) return { kind: 'playing' };
 
   switch (lobby.phase) {
-    case 'GAME_OVER':
+    case 'GAME_OVER': {
+      const scores = state.gameOver?.scores ?? {};
+      const names = new Map(lobby.players.map((p) => [p.slot, p.name]));
+      const results = (Object.entries(scores) as [Slot, number][]).map(([slot, score]) => ({
+        slot,
+        name: names.get(slot) ?? slot,
+        score,
+      }));
       return {
         kind: 'gameOver',
-        scores: state.gameOver?.scores ?? {},
+        results,
         victory: state.gameOver?.victory ?? false,
         you: lobby.you,
       };
+    }
     case 'WAITING_FOR_P2':
       return { kind: 'waitingForP2', settings: lobby.settings };
     case 'LOBBY':

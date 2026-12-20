@@ -169,6 +169,14 @@ export function generateTextures(scene: Phaser.Scene): void {
     });
   }
 
+  // Reserve icon for the side panel (6×6 art pixels).
+  bake(scene, 'reserve', 6, (g) => {
+    px(g, 0, 1, 1, 5, 0x1a1e17);
+    px(g, 5, 1, 1, 5, 0x1a1e17);
+    px(g, 1, 2, 4, 3, 0x1a1e17);
+    px(g, 2, 0, 2, 3, 0x1a1e17);
+  });
+
   bake(scene, 'shield', 18, (g) => {
     g.lineStyle(PX, 0x9fe3ff, 0.9);
     g.strokeCircle(9 * PX, 9 * PX, 8 * PX);

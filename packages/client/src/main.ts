@@ -81,10 +81,22 @@ new Phaser.Game({
     new GameScene({
       buffer,
       now,
+      you: () => state.lobby?.you ?? null,
       onFrame: (frame) => {
         if ((frame?.tick ?? null) === debugState.tick) return; // only copy on new ticks
         debugState.tick = frame?.tick ?? null;
         debugState.tiles = frame ? [...frame.tiles] : null;
+        debugState.hud = frame
+          ? {
+              stage: frame.hud.stage,
+              enemyReserve: frame.hud.enemyReserve,
+              players: frame.hud.players.map((p) => ({
+                slot: p.slot,
+                lives: p.lives,
+                present: p.present,
+              })),
+            }
+          : null;
         debugState.playerTanks = (frame?.tanks ?? []).flatMap((t) =>
           t.slot ? [{ slot: t.slot, x: t.x, y: t.y, dir: t.dir }] : [],
         );

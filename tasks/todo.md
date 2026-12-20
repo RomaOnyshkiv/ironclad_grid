@@ -78,7 +78,7 @@
   - Verify: `npx vitest run packages/client` + `npm run test:e2e -- e2e/coop.spec.ts`
   - Files: `client/src/render/textures.ts`, `client/src/net/snapshotBuffer.ts`, `client/src/input/keyboard.ts`, `client/src/scenes/Game.ts`, `e2e/coop.spec.ts`
 
-- [ ] **T14: Client: HUD, Game Over, rejoin flow** (S/M)
+- [x] **T14: Client: HUD, Game Over, rejoin flow** (S/M)
   - Acceptance: the side-panel HUD shows the enemy reserve icons, each player's lives (∞ for unlimited), and the stage number; score is shown on the stage-clear and Game Over screens; the "STAGE N" intro card; plus a "P2 disconnected, waiting to rejoin…" indicator; the GameOver scene shows the score and a "Play again" button; reopening the page with the same name + secret rejoins; E2E (c) rejoin.
   - Verify: `npm run test:e2e` (all three specs)
   - Files: `client/src/scenes/{Hud.ts,GameOver.ts}`, `e2e/rejoin.spec.ts`

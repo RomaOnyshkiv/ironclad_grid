@@ -50,15 +50,27 @@ describe('client state → screen', () => {
     expect(screenOf(reduce(open, lobby({ phase: 'PLAYING' })))).toEqual({ kind: 'playing' });
   });
 
-  it('shows the game over screen with scores and victory', () => {
+  it('shows the game over screen with names, scores and victory', () => {
     let s = reduce(open, lobby({ phase: 'PLAYING' }));
     s = reduce(s, { type: 'gameOver', scores: { P1: 300 }, victory: true });
     s = reduce(s, lobby({ phase: 'GAME_OVER' }));
     expect(screenOf(s)).toEqual({
       kind: 'gameOver',
-      scores: { P1: 300 },
+      results: [{ slot: 'P1', name: 'Roma', score: 300 }],
       victory: true,
       you: 'P1',
+    });
+  });
+
+  it('falls back to the slot name for a player no longer in the lobby', () => {
+    let s = reduce(open, lobby({ phase: 'PLAYING' }));
+    s = reduce(s, { type: 'gameOver', scores: { P1: 0, P2: 50 }, victory: false });
+    s = reduce(s, lobby({ phase: 'GAME_OVER' }));
+    const screen = screenOf(s);
+    expect(screen.kind === 'gameOver' && screen.results[1]).toEqual({
+      slot: 'P2',
+      name: 'P2',
+      score: 50,
     });
   });
 
