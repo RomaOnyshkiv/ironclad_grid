@@ -20,6 +20,7 @@ beforeEach(async () => {
     clientDir: mkdtempSync(join(tmpdir(), 'ironclad-int-')),
     release: 'test',
     rejoinTimeoutMs: 180_000,
+    userPhotoDir: mkdtempSync(join(tmpdir(), 'ironclad-photos-')),
   });
 });
 

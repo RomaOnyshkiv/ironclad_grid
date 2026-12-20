@@ -32,3 +32,10 @@ describe('rejoin timeout', () => {
     expect(() => loadConfig({ REJOIN_TIMEOUT: raw })).toThrow(/REJOIN_TIMEOUT/);
   });
 });
+
+describe('user photo folder', () => {
+  it('defaults to <install root>/user_photo and honours USER_PHOTO_DIR', () => {
+    expect(loadConfig({}).userPhotoDir).toMatch(/[\\/]user_photo$/);
+    expect(loadConfig({ USER_PHOTO_DIR: '/srv/photos' }).userPhotoDir).toBe('/srv/photos');
+  });
+});

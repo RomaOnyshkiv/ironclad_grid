@@ -83,7 +83,7 @@
   - Verify: `npm run test:e2e` (all three specs)
   - Files: `client/src/scenes/{Hud.ts,GameOver.ts}`, `e2e/rejoin.spec.ts`
 
-- [ ] **T14a: Photo skin, server side** (M)
+- [x] **T14a: Photo skin, server side** (M)
   - Acceptance: `userPhotos.ts` finds `<name>.png` by directory listing (exact match first, then case-insensitive), checks the PNG signature and the 2 MB cap; `GET`/`HEAD /user-photo/:name` → 200/404 with `no-cache`; the session resolves the requested skin (photo without a file → classic + a notice) and broadcasts the resolved `skin`; `USER_PHOTO_DIR` env; `user_photo/.gitkeep` + `README.md`, and `.gitignore` excludes everything else; traversal tests (`..%2F`, encoded slashes, absolute paths).
   - Verify: `npx vitest run packages/server/test/{userPhotos,integration}` + `git check-ignore user_photo/test.png`
   - Files: `server/src/{userPhotos.ts,http.ts,session.ts}`, `server/test/userPhotos.test.ts`, `user_photo/{.gitkeep,README.md}`, `.gitignore`

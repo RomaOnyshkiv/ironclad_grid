@@ -6,6 +6,8 @@ export interface ServerConfig {
   clientDir: string;
   release: string;
   rejoinTimeoutMs: number;
+  /** Folder with player photos `<name>.png` (see user_photo/README.md). */
+  userPhotoDir: string;
 }
 
 const DEFAULT_PORT = 8000;
@@ -16,6 +18,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     clientDir: env.CLIENT_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url)),
     release: env.RELEASE_NAME ?? readBuiltRelease() ?? 'dev',
     rejoinTimeoutMs: parseRejoinTimeout(env.REJOIN_TIMEOUT),
+    // packages/server/{src,dist}/config.* → <install root>/user_photo
+    userPhotoDir:
+      env.USER_PHOTO_DIR ?? fileURLToPath(new URL('../../../user_photo', import.meta.url)),
   };
 }
 

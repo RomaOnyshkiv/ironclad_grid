@@ -2,6 +2,9 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
+import type { PhotoStore } from './userPhotos.ts';
+
+const PHOTO_PREFIX = '/user-photo/';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,6 +22,7 @@ export interface HttpHandlerOptions {
   release: string;
   /** Extra non-sensitive status fields for /health (e.g. the session phase). */
   status?: () => Record<string, string>;
+  photos?: PhotoStore;
 }
 
 export function createHttpHandler(opts: HttpHandlerOptions) {
@@ -37,6 +41,10 @@ export function createHttpHandler(opts: HttpHandlerOptions) {
     if (pathname === '/health') {
       const body = { ...health(opts.release), ...opts.status?.() };
       send(res, 200, 'application/json; charset=utf-8', JSON.stringify(body));
+      return;
+    }
+    if (pathname.startsWith(PHOTO_PREFIX)) {
+      await servePhoto(opts.photos, pathname.slice(PHOTO_PREFIX.length), req, res);
       return;
     }
     await serveStatic(root, pathname, req, res);
@@ -64,6 +72,21 @@ export function resolveInside(root: string, pathname: string): string | null {
   return full.startsWith(root) ? full : null;
 }
 
+/** Serves a player's photo; the store validates the name and the file. */
+async function servePhoto(
+  photos: PhotoStore | undefined,
+  name: string,
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  const file = photos?.find(name) ?? null;
+  if (file === null) {
+    send(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+    return;
+  }
+  await serveFile(file, 'image/png', req, res, { 'Cache-Control': 'no-cache' });
+}
+
 async function serveStatic(
   root: string,
   pathname: string,
@@ -75,13 +98,24 @@ async function serveStatic(
     send(res, 404, 'text/plain; charset=utf-8', 'Not Found');
     return;
   }
+  await serveFile(file, CONTENT_TYPES[extname(file)] ?? 'application/octet-stream', req, res);
+}
+
+async function serveFile(
+  file: string,
+  contentType: string,
+  req: IncomingMessage,
+  res: ServerResponse,
+  headers: Record<string, string> = {},
+): Promise<void> {
   try {
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
     res.writeHead(200, {
-      'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+      'Content-Type': contentType,
       'Content-Length': info.size,
       'X-Content-Type-Options': 'nosniff',
+      ...headers,
     });
     if (req.method === 'HEAD') {
       res.end();

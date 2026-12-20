@@ -7,3 +7,8 @@ test-results/
 .DS_Store
 .env
 .env.*
+
+# Player photos stay local: only the README and .gitkeep are tracked.
+user_photo/*
+!user_photo/.gitkeep
+!user_photo/README.md
