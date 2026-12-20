@@ -9,6 +9,7 @@ import {
   tankRect,
   type Rect,
 } from './geometry.ts';
+import { hitPlayerTank } from './lives.ts';
 import { allTanks } from './movement.ts';
 import { BULLET_BLOCKING_TILES, BULLET_SIZE, BULLET_SUBSTEPS } from './rules.ts';
 import type { Bullet, SimEvent, Tank, WorldState } from './types.ts';
@@ -51,7 +52,7 @@ export function advanceBullets(state: WorldState, events: SimEvent[]): void {
       bullet.x += dx * dist;
       bullet.y += dy * dist;
       if (hitEdge(state, bullet, events) || hitTiles(state, bullet, events)) continue;
-      hitTank(state, bullet);
+      hitTank(state, bullet, events);
     }
     cancelOpposingBullets(state);
   }
@@ -131,13 +132,14 @@ function impactCells(bullet: Bullet): [number, number][] {
   );
 }
 
-function hitTank(state: WorldState, bullet: Bullet): boolean {
+function hitTank(state: WorldState, bullet: Bullet, events: SimEvent[]): boolean {
   const rect = bulletRect(bullet);
   for (const tank of allTanks(state)) {
     if (tank.id === bullet.ownerId || !overlaps(rect, tankRect(tank))) continue;
     if (bullet.side === 'enemy' && tank.side === 'enemy') continue; // enemy fire passes through allies
-    // Player bullets hitting a partner are absorbed without effect (no friendly fire).
     removeBullet(state, bullet);
+    if (bullet.side === 'enemy' && tank.side === 'player') hitPlayerTank(state, tank, events);
+    // Player bullets hitting a partner are absorbed without effect (no friendly fire).
     return true;
   }
   return false;

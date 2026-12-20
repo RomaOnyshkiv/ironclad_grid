@@ -1,5 +1,6 @@
 import { CELL, PLAYER_SPAWN_CELLS } from '../constants.ts';
 import type { Level } from '../levels/loader.ts';
+import { SPAWN_SHIELD_TICKS } from './rules.ts';
 import type { GameSettings, Slot } from '../types.ts';
 import type { PlayerState, Tank, WorldState } from './types.ts';
 
@@ -23,6 +24,8 @@ export function createWorld(level: Level, settings: GameSettings, seed: number):
       lives: settings.lives === 'unlimited' ? null : settings.lives,
       score: 0,
       tank: null,
+      respawnTicks: 0,
+      present: true,
     };
     player.tank = spawnPlayerTank(state, slot);
     state.players.push(player);
@@ -41,6 +44,7 @@ export function spawnPlayerTank(state: WorldState, slot: Slot): Tank {
     y: cell.y * CELL,
     dir: 'up',
     moving: false,
+    shieldTicks: SPAWN_SHIELD_TICKS,
   };
 }
 

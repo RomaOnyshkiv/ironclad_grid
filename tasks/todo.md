@@ -39,7 +39,7 @@
   - Verify: `npx vitest run packages/shared/test/sim/bullets`
   - Files: `shared/src/sim/{bullets.ts,step.ts,events.ts}`, `shared/test/sim/bullets.test.ts`
 
-- [ ] **T7: Lives, respawn, score, game-over rules** (S)
+- [x] **T7: Lives, respawn, score, game-over rules** (S)
   - Acceptance: per-player lives of 3/5/unlimited; a destroyed player respawns at its spawn after a delay while lives remain; unlimited never ends the game through lives; game over when all players are out of lives or the base is destroyed; score per enemy type.
   - Verify: `npx vitest run packages/shared/test/sim/lives`
   - Files: `shared/src/sim/{lives.ts,step.ts}`, `shared/test/sim/lives.test.ts`

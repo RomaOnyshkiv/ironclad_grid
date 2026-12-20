@@ -1,4 +1,5 @@
 import { advanceBullets, tryFire } from './bullets.ts';
+import { checkAllPlayersOut, tickPlayers } from './lives.ts';
 import { moveTank } from './movement.ts';
 import { PLAYER_BULLET_SPEED, PLAYER_SPEED } from './rules.ts';
 import type { PlayerInputs, SimEvent, StepResult, WorldState } from './types.ts';
@@ -10,6 +11,8 @@ export function step(prev: WorldState, inputs: PlayerInputs): StepResult {
   const events: SimEvent[] = [];
   state.tick++;
   if (state.status !== 'playing') return { state, events };
+
+  tickPlayers(state, events);
 
   for (const player of state.players) {
     const tank = player.tank;
@@ -29,5 +32,6 @@ export function step(prev: WorldState, inputs: PlayerInputs): StepResult {
   }
 
   advanceBullets(state, events);
+  checkAllPlayersOut(state, events);
   return { state, events };
 }

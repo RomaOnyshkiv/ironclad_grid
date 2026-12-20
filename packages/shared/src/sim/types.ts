@@ -13,6 +13,8 @@ export interface Tank {
   y: number;
   dir: Direction;
   moving: boolean;
+  /** Ticks of invulnerability left (players after spawning). */
+  shieldTicks: number;
 }
 
 export interface Bullet {
@@ -35,6 +37,10 @@ export interface PlayerState {
   lives: number | null;
   score: number;
   tank: Tank | null;
+  /** Ticks until the next tank appears; counts only while present. */
+  respawnTicks: number;
+  /** False while the player is disconnected: no tank, no respawn, but not "out". */
+  present: boolean;
 }
 
 export type WorldStatus = 'playing' | 'levelComplete' | 'gameOver';
@@ -64,6 +70,8 @@ export type SimEvent =
   | { type: 'fired'; side: 'player' | 'enemy' }
   | { type: 'brickHit'; x: number; y: number }
   | { type: 'bulletBlocked'; x: number; y: number }
+  | { type: 'playerDestroyed'; slot: Slot; x: number; y: number }
+  | { type: 'playerSpawned'; slot: Slot }
   | { type: 'baseDestroyed' }
   | { type: 'gameOver' };
 
