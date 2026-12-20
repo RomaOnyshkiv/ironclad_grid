@@ -91,6 +91,9 @@ done
 # ---- 2. Stage only what the server needs at runtime ------------------------------------
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
+# mktemp -d creates the folder 0700, and rsync -a copies the source folder's mode onto
+# DEPLOY_DIR. The service runs as a different user, so it must be able to enter it.
+chmod 755 "$STAGE"
 log "staging into $STAGE"
 for pkg in shared server client; do
   mkdir -p "$STAGE/packages/$pkg"

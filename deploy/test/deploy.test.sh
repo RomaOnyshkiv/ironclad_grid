@@ -42,6 +42,14 @@ DEPLOY_DIR="$APP" "$DEPLOY" >"$TMP/first.log" 2>&1 || {
 [ -f "$APP/deploy/ironclad.service" ] || fail "service unit not deployed"
 pass "build output deployed"
 
+# The service runs as another user: the tree must be enterable and readable by others.
+[ -n "$(find "$APP" -maxdepth 0 -perm -o=rx)" ] || fail "DEPLOY_DIR is not accessible to other users: $(ls -ld "$APP")"
+unreadable="$(find "$APP" -path "$APP/node_modules" -prune -o ! -perm -o=r -print | head -5)"
+[ -z "$unreadable" ] || fail "files not readable by other users: $unreadable"
+dirs_closed="$(find "$APP" -path "$APP/node_modules" -prune -o -type d ! -perm -o=x -print | head -5)"
+[ -z "$dirs_closed" ] || fail "folders not enterable by other users: $dirs_closed"
+pass "deployed tree readable by the service user"
+
 [ "$(cat "$APP/user_photo/Keep.png")" = photo ] || fail "user_photo was modified"
 pass "user_photo preserved"
 [ ! -e "$APP/stale.txt" ] || fail "stale file not removed"
