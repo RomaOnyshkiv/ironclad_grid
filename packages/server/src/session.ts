@@ -11,12 +11,14 @@ import {
   type LobbyPlayer,
   type PlayerInputs,
   type RejectReason,
+  type SimEvent,
   type SessionPhase,
   type Skin,
   type Slot,
   type WorldState,
 } from '@ironclad/shared';
 import { noPhotos, type ClientId, type Clock, type PhotoLookup, type Transport } from './ports.ts';
+import { buildSnapshot } from './snapshot.ts';
 
 export interface SessionOptions {
   transport: Transport;
@@ -56,6 +58,8 @@ export class Session {
   private settings: GameSettings | null = null;
   private currentWorld: WorldState | null = null;
   private inputs: PlayerInputs = {};
+  /** Simulation events since the last snapshot. */
+  private pendingEvents: SimEvent[] = [];
   /** One-shot messages for a client, attached to its next lobbyState. */
   private readonly notices = new Map<ClientId, string>();
 
@@ -134,9 +138,23 @@ export class Session {
   tick(): void {
     if (this.currentPhase !== 'PLAYING' || !this.currentWorld || this.paused) return;
     if (this.currentWorld.status === 'playing') {
-      this.currentWorld = step(this.currentWorld, this.inputs).state;
+      const result = step(this.currentWorld, this.inputs);
+      this.currentWorld = result.state;
+      this.pendingEvents.push(...result.events);
     }
     if (this.currentWorld.status !== 'playing') this.finishGame();
+  }
+
+  /** Sends the current world to every connected player (called at the snapshot rate). */
+  broadcastSnapshot(): void {
+    if (this.currentPhase !== 'PLAYING' || !this.currentWorld) return;
+    const snapshot = buildSnapshot(this.currentWorld, {
+      stage: 1,
+      paused: this.paused,
+      events: this.pendingEvents,
+    });
+    this.pendingEvents = [];
+    this.broadcast(snapshot);
   }
 
   // ---- Transitions -----------------------------------------------------------
@@ -222,6 +240,7 @@ export class Session {
     if (!level) throw new Error('no levels bundled');
     this.currentWorld = createWorld(level, this.settings, this.clock.now() >>> 0);
     this.inputs = {};
+    this.pendingEvents = [];
     this.currentPhase = 'PLAYING';
     this.broadcastLobby();
     this.broadcast({ type: 'gameStart' });
@@ -230,6 +249,7 @@ export class Session {
   private finishGame(): void {
     const world = this.currentWorld;
     if (!world) return;
+    this.broadcastSnapshot();
     this.currentPhase = 'GAME_OVER';
     const scores: Partial<Record<Slot, number>> = {};
     for (const p of world.players) scores[p.slot] = p.score;

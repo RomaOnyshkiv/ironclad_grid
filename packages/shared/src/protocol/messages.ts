@@ -1,4 +1,5 @@
-import type { Direction, GameSettings, Lives, Mode, Skin, Slot } from '../types.ts';
+import type { SimEvent } from '../sim/types.ts';
+import type { Direction, EnemyType, GameSettings, Lives, Mode, Skin, Slot } from '../types.ts';
 
 // ---- Client → server -------------------------------------------------------
 
@@ -72,6 +73,61 @@ export interface GameOverMessage {
   victory: boolean;
 }
 
+export interface SnapshotTank {
+  id: number;
+  side: 'player' | 'enemy';
+  slot: Slot | null;
+  enemyType: EnemyType | null;
+  x: number;
+  y: number;
+  dir: Direction;
+  moving: boolean;
+  shielded: boolean;
+  hp: number;
+}
+
+export interface SnapshotBullet {
+  id: number;
+  side: 'player' | 'enemy';
+  x: number;
+  y: number;
+  dir: Direction;
+}
+
+export interface SnapshotPlayer {
+  slot: Slot;
+  /** null = unlimited. */
+  lives: number | null;
+  score: number;
+  present: boolean;
+  alive: boolean;
+  kills: Record<EnemyType, number>;
+}
+
+/** Full world state, sent at the snapshot rate while a game runs. */
+export interface SnapshotMessage {
+  type: 'snapshot';
+  tick: number;
+  /** Run-length encoded tiles, see encodeTiles(). */
+  tiles: number[];
+  tanks: SnapshotTank[];
+  bullets: SnapshotBullet[];
+  /** Enemy spawn sparkles in progress. */
+  sparkles: { x: number; y: number }[];
+  hud: {
+    stage: number;
+    levelName: string;
+    players: SnapshotPlayer[];
+    /** Enemies not yet on the field (reserve icons). */
+    enemyReserve: number;
+    enemiesRemaining: number;
+    baseDestroyed: boolean;
+    paused: boolean;
+  };
+  /** Simulation events since the previous snapshot (drive sounds and effects). */
+  events: SimEvent[];
+}
+
 /** The session was reset (e.g. the host left the lobby); the client returns to Join. */
 export interface SessionResetMessage {
   type: 'sessionReset';
@@ -84,4 +140,5 @@ export type ServerMessage =
   | RejectedMessage
   | GameStartMessage
   | GameOverMessage
-  | SessionResetMessage;
+  | SessionResetMessage
+  | SnapshotMessage;

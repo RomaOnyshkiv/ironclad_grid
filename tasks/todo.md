@@ -63,7 +63,7 @@
   - Verify: `npx vitest run packages/server/test/session-rejoin` (fake timers)
   - Files: `server/src/session.ts`, `server/test/session-rejoin.test.ts`
 
-- [ ] **T11: Server wiring: ws adapter, 30 Hz loop, 20 Hz snapshots** (M)
+- [x] **T11: Server wiring: ws adapter, 30 Hz loop, 20 Hz snapshots** (M)
   - Acceptance: `ws` messages pass through `parseClientMessage` (a 1 KB `maxPayload`; malformed messages dropped and logged without content); game loop drives `step()`; snapshots carry tiles (RLE), tanks, bullets, HUD, and events; integration tests with real `ws` clients cover lobby → play → input moves the tank → disconnect/rejoin; `server` coverage ≥ 80%.
   - Verify: `npx vitest run packages/server` + `npm run test:coverage`
   - Files: `server/src/{wsAdapter.ts,gameLoop.ts,snapshot.ts,main.ts}`, `server/test/integration.test.ts`

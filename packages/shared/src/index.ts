@@ -2,6 +2,7 @@ export * from './constants.ts';
 export * from './types.ts';
 export * from './protocol/messages.ts';
 export * from './protocol/guards.ts';
+export * from './protocol/tiles.ts';
 export * from './levels/index.ts';
 export * from './sim/types.ts';
 export { createWorld, cloneWorld } from './sim/world.ts';

@@ -20,6 +20,7 @@ export default defineConfig({
       thresholds: {
         // SPEC.md "Testing Strategy" coverage gates.
         'packages/shared/src/**': { lines: 90, branches: 90, functions: 90, statements: 90 },
+        'packages/server/src/**': { lines: 80 },
       },
     },
   },
