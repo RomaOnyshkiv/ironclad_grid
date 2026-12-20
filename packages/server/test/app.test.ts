@@ -27,7 +27,7 @@ describe('http', () => {
   it('reports health with the release name', async () => {
     const res = await fetch(`${base}/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok', release: 'R-12-19-0' });
+    expect(await res.json()).toEqual({ status: 'ok', release: 'R-12-19-0', phase: 'EMPTY' });
   });
 
   it('serves index.html at / and static files with content types', async () => {

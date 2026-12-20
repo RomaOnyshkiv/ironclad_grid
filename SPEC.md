@@ -186,7 +186,9 @@ npm run deploy               # PI_HOST unset: install into DEPLOY_DIR on this ma
 │   │   └── test/               → Integration tests (real ws clients against an in-process server)
 │   └── client/                 → Phaser 3 + Vite
 │       ├── src/
-│       │   ├── scenes/         → Boot, Join, Lobby (mode/lives), WaitingForP2, Game, GameOver
+│       │   ├── scenes/         → Phaser: Boot (backdrop), Game (arena + side panel)
+│       │   ├── ui/             → HTML menu screens over the canvas: Join, host setup, waiting, lobby, game over
+│       │   ├── state/          → Pure client state reducer (server messages → screen)
 │       │   ├── audio/          → Synthesized SFX (Web Audio)
 │       │   ├── net/            → WebSocket client, snapshot buffer, interpolation
 │       │   ├── render/         → Sprite/texture generation (original art)

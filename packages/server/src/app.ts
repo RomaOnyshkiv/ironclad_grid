@@ -25,17 +25,21 @@ export interface RunningApp {
 
 export async function startApp(config: ServerConfig, deps: AppDeps = {}): Promise<RunningApp> {
   const log = deps.log ?? silentLogger;
-  const handler = createHttpHandler({ clientDir: config.clientDir, release: config.release });
-  const server = createServer((req, res) => {
-    void handler(req, res);
-  });
-
   const transport = new WsTransport();
   const session = new Session({
     transport,
     clock: systemClock,
     photos: deps.photos ?? noPhotos,
     rejoinTimeoutMs: config.rejoinTimeoutMs,
+  });
+
+  const handler = createHttpHandler({
+    clientDir: config.clientDir,
+    release: config.release,
+    status: () => ({ phase: session.phase }),
+  });
+  const server = createServer((req, res) => {
+    void handler(req, res);
   });
   const wss = new WebSocketServer({ server, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
   attachSession(wss, session, transport, { release: config.release, log });

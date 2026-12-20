@@ -1,11 +1,8 @@
 import Phaser from 'phaser';
 import { GAME_TITLE } from '@ironclad/shared';
-import { debugState } from '../debug.ts';
-import { wsUrl } from '../net/url.ts';
 
+/** Backdrop shown behind the menus until a game starts. */
 export class BootScene extends Phaser.Scene {
-  private status!: Phaser.GameObjects.Text;
-
   constructor() {
     super('Boot');
   }
@@ -13,23 +10,11 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const { width, height } = this.scale;
     this.add
-      .text(width / 2, height / 2 - 24, GAME_TITLE, { fontFamily: 'monospace', fontSize: '28px' })
-      .setOrigin(0.5);
-    this.status = this.add
-      .text(width / 2, height / 2 + 16, 'Connecting…', {
+      .text(width / 2, height / 2, GAME_TITLE.toUpperCase(), {
         fontFamily: 'monospace',
-        fontSize: '14px',
+        fontSize: '40px',
+        color: '#3a4232',
       })
       .setOrigin(0.5);
-
-    const socket = new WebSocket(wsUrl(window.location));
-    socket.addEventListener('open', () => {
-      debugState.connection = 'connected';
-      this.status.setText(`Connected · ${__RELEASE__}`);
-    });
-    socket.addEventListener('close', () => {
-      debugState.connection = 'closed';
-      this.status.setText('Disconnected');
-    });
   }
 }

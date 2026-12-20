@@ -31,7 +31,8 @@ export default defineConfig({
   webServer: {
     command: 'node packages/server/dist/main.js',
     url: `http://localhost:${PORT}/health`,
-    env: { PORT: String(PORT) },
+    // Short rejoin timeout so the single shared session resets quickly between tests.
+    env: { PORT: String(PORT), REJOIN_TIMEOUT: '3', LOG_LEVEL: 'warn' },
     reuseExistingServer: false,
     timeout: 30_000,
   },

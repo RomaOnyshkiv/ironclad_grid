@@ -68,7 +68,7 @@
   - Verify: `npx vitest run packages/server` + `npm run test:coverage`
   - Files: `server/src/{wsAdapter.ts,gameLoop.ts,snapshot.ts,main.ts}`, `server/test/integration.test.ts`
 
-- [ ] **T12: Client: Join, Lobby (mode/lives), WaitingForP2 scenes** (M)
+- [x] **T12: Client: Join, Lobby (mode/lives), WaitingForP2 scenes** (M)
   - Acceptance: a net client with reconnect-free ws handling; the Join form (name, secret); the host sees mode/lives controls; P2 sees read-only settings; the waiting screen; rejection reasons shown; lobby view state derived from `lobbyState` is unit-tested; E2E (a) 1P start.
   - Verify: `npx vitest run packages/client` + `npm run test:e2e -- e2e/lobby.spec.ts`
   - Files: `client/src/net/client.ts`, `client/src/scenes/{Join.ts,Lobby.ts,WaitingForP2.ts}`, `client/test/lobbyView.test.ts`, `e2e/lobby.spec.ts`

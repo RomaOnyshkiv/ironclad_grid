@@ -10,3 +10,14 @@ describe('wsUrl', () => {
     expect(wsUrl({ protocol: 'https:', host: 'example' })).toBe('wss://example/ws');
   });
 });
+
+describe('parseServerMessage', () => {
+  it('accepts JSON objects with a type and rejects anything else', async () => {
+    const { parseServerMessage } = await import('../src/net/client.ts');
+    expect(parseServerMessage('{"type":"gameStart"}')).toEqual({ type: 'gameStart' });
+    expect(parseServerMessage('nope')).toBeNull();
+    expect(parseServerMessage('{"x":1}')).toBeNull();
+    expect(parseServerMessage('null')).toBeNull();
+    expect(parseServerMessage(new ArrayBuffer(2))).toBeNull();
+  });
+});

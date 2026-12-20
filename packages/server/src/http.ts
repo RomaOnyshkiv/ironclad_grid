@@ -17,6 +17,8 @@ const CONTENT_TYPES: Record<string, string> = {
 export interface HttpHandlerOptions {
   clientDir: string;
   release: string;
+  /** Extra non-sensitive status fields for /health (e.g. the session phase). */
+  status?: () => Record<string, string>;
 }
 
 export function createHttpHandler(opts: HttpHandlerOptions) {
@@ -33,7 +35,8 @@ export function createHttpHandler(opts: HttpHandlerOptions) {
       return;
     }
     if (pathname === '/health') {
-      send(res, 200, 'application/json; charset=utf-8', JSON.stringify(health(opts.release)));
+      const body = { ...health(opts.release), ...opts.status?.() };
+      send(res, 200, 'application/json; charset=utf-8', JSON.stringify(body));
       return;
     }
     await serveStatic(root, pathname, req, res);
