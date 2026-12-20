@@ -25,7 +25,8 @@
     "perf": "node --conditions=source packages/server/test/perf/tick.ts",
     "soak": "node --conditions=source packages/server/test/perf/soak.ts",
     "deploy": "bash deploy/deploy.sh",
-    "test:scripts": "bash deploy/test/deploy.test.sh"
+    "test:scripts": "bash deploy/test/deploy.test.sh && bash scripts/test/create-release-branch.test.sh",
+    "release:branch": "bash scripts/create-release-branch.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

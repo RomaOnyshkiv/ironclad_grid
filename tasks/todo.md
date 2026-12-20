@@ -126,7 +126,7 @@
   - Verify: `shellcheck deploy/deploy.sh` + `DEPLOY_DIR=$(mktemp -d) deploy/deploy.sh --dry-run`
   - Files: `deploy/{ironclad.service,deploy.sh}`, `package.json`
 
-- [ ] **T19: Release-branch helper** (S)
+- [x] **T19: Release-branch helper** (S)
   - Acceptance: `npm run release:branch` creates `release/R-{mm}-{dd}-{n}` from `origin/main` (or local `main`), with a per-day `n` starting at 0, ignoring other days, and checking local and remote branches; pushes only with `--push`; a test runs against a temp git repo.
   - Verify: `npm run test:scripts` (runs `scripts/test/create-release-branch.test.sh`) + `shellcheck`
   - Files: `scripts/create-release-branch.sh`, `scripts/test/create-release-branch.test.sh`, `package.json`
