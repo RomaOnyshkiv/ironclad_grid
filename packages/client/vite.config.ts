@@ -1,6 +1,6 @@
 import { defaultClientConditions, defineConfig } from 'vite';
 
-const SERVER_PORT = process.env.PORT ?? '8080';
+const SERVER_PORT = process.env.PORT ?? '8000';
 
 export default defineConfig({
   resolve: {

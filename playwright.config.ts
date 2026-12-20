@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E uses its own port so it never clashes with a live game on 8080 (e.g. on the Pi).
+// E2E uses its own port so it never clashes with a live game on 8000 (e.g. on the Pi).
 const PORT = Number(process.env.E2E_PORT ?? 8099);
 const executablePath = process.env.CHROMIUM_PATH;
 

@@ -7,7 +7,7 @@ export interface ServerConfig {
   release: string;
 }
 
-const DEFAULT_PORT = 8080;
+const DEFAULT_PORT = 8000;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return {

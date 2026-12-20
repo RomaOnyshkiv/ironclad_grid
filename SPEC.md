@@ -9,7 +9,7 @@
 2. Server hardware is a **Raspberry Pi 5** running **64-bit Raspberry Pi OS** with Node.js 24 LTS installed. The same Pi also hosts **Jenkins** (configured separately, outside this project).
 3. Players are on the **same LAN** as the Pi. No internet exposure and no persistent accounts. Each player picks a **name + secret** when joining. The pair exists only in server memory for the current session and is used only to reclaim a slot after a disconnect. Because LAN traffic uses plain `ws://` (no TLS), the secret is a convenience, not real security.
 4. **One game session at a time** per server (max 2 players). New players join only in the lobby, before the game starts. Once the game is running, the only joins accepted are **rejoins** whose name + secret match a disconnected player. Everything else gets a "game in progress / server full" message.
-5. The Pi's Node process serves **both** the built client (static files) and the WebSocket endpoint on **one port (default 8080)**.
+5. The Pi's Node process serves **both** the built client (static files) and the WebSocket endpoint on **one port (default 8000)**.
 6. Game simulation is **pure TypeScript with no Phaser dependency**, shared between server and client. Phaser is used on the client **only for rendering, input, and audio**.
 7. Networking model: **authoritative server + snapshot interpolation** on the client. No client-side prediction in v1, since LAN latency (<10 ms) makes it unnecessary.
 8. All art is **generated programmatically or hand-made** (simple pixel/vector shapes). Audio is optional and also original.
@@ -22,7 +22,7 @@ It shows: clean, layered architecture (shared deterministic sim / server / clien
 
 ### User stories
 
-- **As the first player (host)**, I open `http://<pi-host>:8080`, enter my **name and secret**, press "Join", and choose the **mode** (1 player or 2 players) and **lives** (3, 5, or unlimited).
+- **As the first player (host)**, I open `http://<pi-host>:8000`, enter my **name and secret**, press "Join", and choose the **mode** (1 player or 2 players) and **lives** (3, 5, or unlimited).
 - **As the host in 1-player mode**, the game starts as soon as I confirm the settings.
 - **As the host in 2-player mode**, I see a "Waiting for Player 2…" screen. The game starts only when the second player has joined.
 - **As the second player**, I open the same URL while the host is waiting, enter my name and secret, press "Join", see the host's settings (read-only), and the game starts for both of us at the same moment.
@@ -130,7 +130,7 @@ Exact versions are pinned in `package-lock.json` when the project is scaffolded.
 # Install (root, all workspaces)
 npm install
 
-# Dev: server on :8080 with watch, plus Vite dev server on :5173 proxying /ws to :8080
+# Dev: server on :8000 with watch, plus Vite dev server on :5173 proxying /ws to :8000
 npm run dev
 
 # Type-check every workspace
@@ -151,7 +151,7 @@ npm run test:e2e             # playwright test (builds, starts the server, runs 
 npm run build
 
 # Run the production build locally
-npm start                    # node packages/server/dist/main.js  (serves client + ws on PORT=8080)
+npm start                    # node packages/server/dist/main.js  (serves client + ws on PORT=8000)
 
 # Release: create the next release/R-{mm}-{dd}-{n} branch from main (add -- --push to push it)
 npm run release:branch
@@ -313,7 +313,7 @@ Pipeline stages (agent: the Pi itself, Linux ARM64):
 | 5   | Lint               | `npm run lint`                                                                                        | always                                |
 | 6   | Unit + integration | `npm run test:coverage` (JUnit + coverage reports published)                                          | always                                |
 | 7   | Build              | `npm run build` (the release name is embedded in the client footer and the server `/health` response) | always                                |
-| 8   | E2E                | `npm run test:e2e` with `PORT=8099`, so it doesn't clash with the live game on 8080                   | always                                |
+| 8   | E2E                | `npm run test:e2e` with `PORT=8099`, so it doesn't clash with the live game on 8000                   | always                                |
 | 9   | Deploy             | `npm run deploy` (local mode, `PI_HOST` unset)                                                        | only after every stage above is green |
 
 - The build display name is set to the release branch, e.g. `#14 R-12-19-0`.
@@ -387,6 +387,7 @@ Pipeline stages (agent: the Pi itself, Linux ARM64):
 | 15  | Photo skin activation | Per-player "Classic / Photo" choice on Join, enabled only when `user_photo/<name>.png` exists                                                                      |
 | 16  | Photo skin rendering  | Upright circular photo + barrel + P1/P2 ring, never rotated                                                                                                        |
 | 17  | Photo skin scope      | Player tanks only, enemies keep default sprites                                                                                                                    |
+| 18  | Default port          | 8000 (changed from 8080 on 2026-12-20); E2E stays on 8099                                                                                                          |
 
 ## Open Questions
 
